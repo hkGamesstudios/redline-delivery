@@ -1657,6 +1657,18 @@
 
     .spinner-orange { }
     @keyframes flashRed { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+    #frete-box { border: 1px solid #ddd; border-radius: 10px; padding: 14px; margin-bottom: 15px; font-size: 14px; color: #333; line-height: 1.4; }
+    #frete-box:empty { display: none; }
+    #frete-box.fora { border-color: #c0261c; background: #fff6f5; }
+    #frete-box strong { font-size: 15px; }
+    #frete-box p { font-size: 13px; color: #555; margin-top: 2px; }
+    #frete-box select { width: 100%; padding: 12px; margin-top: 10px; border: 1px solid #bbb; border-radius: 8px; font-size: 16px; background: white; }
+    .frete-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .frete-acoes button { flex: 1 1 140px; min-height: 44px; padding: 10px; border: 1px solid #333; border-radius: 8px; background: white; color: #222; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .frete-acoes button:first-child { background: #333; color: white; }
+    .frete-acoes button:disabled { opacity: .6; }
+    #map-frete { text-align: center; font-size: 15px; font-weight: 700; color: #222; margin-bottom: 10px; min-height: 20px; }
+    #map-frete.fora { color: #c0261c; }
     .restricted-msg { color: #ff0000; font-weight: 900; animation: flashRed 0.6s infinite; font-size: 12px; text-align: center; margin: 10px 0; display: block; background: #fff0f0; padding: 10px; border-radius: 8px; border: 2px solid #ff0000; }
     .hunter-bear-icon {
         display: inline-block;
@@ -2287,12 +2299,12 @@
 
     <div id="step-2" class="onboarding-step">
         <h2>Endereço de entrega</h2>
-        <p style="color: red; font-weight: bold; font-size: 11px; margin-bottom: 0;">NAO ENVIAMOS PARA PACAS VILA FILUCAS E REGIOES FORA DA REGIAO DE PINHEIRO</p>
+        <p style="color: red; font-weight: bold; font-size: 11px; margin-bottom: 0;">Só entregamos na cidade de Pinheiro. Não entregamos em Pacas nem em povoados.</p>
         <p>Cidade</p>
         <input type="text" value="Pinheiro" disabled style="background: #f0f0f0; color: #999; cursor: not-allowed; border: 1px solid #ddd;">
         <p>Nome da rua?</p>
         <input type="text" id="ob-rua" placeholder="Nome da rua">
-        <input type="text" id="ob-bairro" placeholder="Bairro">
+        <input type="text" id="ob-bairro" list="lista-bairros" placeholder="Bairro">
     </div>
 
     <div id="step-3" class="onboarding-step">
@@ -2312,9 +2324,10 @@
 <div id="modal-address" class="modal-overlay">
     <div class="modal-content">
         <h3>Editar Endereço</h3>
-        <p style="color: red; font-weight: bold; font-size: 10px; text-align: center; margin-bottom: 5px;">NAO ENVIAMOS PARA PACAS VILA FILUCAS E REGIOES FORA DA REGIAO DE PINHEIRO</p>
+        <p style="color: red; font-weight: bold; font-size: 10px; text-align: center; margin-bottom: 5px;">Só entregamos na cidade de Pinheiro. Não entregamos em Pacas nem em povoados.</p>
         <input type="text" id="edit-rua" placeholder="Rua">
-        <input type="text" id="edit-bairro" placeholder="Bairro">
+        <input type="text" id="edit-bairro" list="lista-bairros" placeholder="Bairro">
+        <datalist id="lista-bairros"></datalist>
         <input type="text" id="edit-numero" placeholder="Número">
         <input type="text" id="edit-ref" placeholder="Referência">
         <div style="display: flex; gap: 10px; margin-top: 10px;">
@@ -2358,8 +2371,8 @@
     <div class="modal-content" style="max-width: 95%; height: 85vh; padding: 15px; display: flex; flex-direction: column;">
         <h3 style="text-align: center; margin-bottom: 10px;">Marcar Local no Mapa</h3>
         <p style="font-size: 11px; color: var(--text-gray); text-align: center; margin-bottom: 10px;">Arraste o mapa para posicionar o alfinete na sua casa</p>
-        <div id="map-display" style="flex: 1; width: 100%; border-radius: 15px; border: 2px solid #eee; margin-bottom: 15px; z-index: 1;"></div>
-        
+        <div id="map-display" style="flex: 1; width: 100%; border-radius: 15px; border: 2px solid #eee; margin-bottom: 10px; z-index: 1;"></div>
+        <p id="map-frete" aria-live="polite"></p>
         <button id="btn-get-current-loc" onclick="getUserCurrentLocation()" style="width: 100%; margin-bottom: 15px; background: #3498db; color: white; border: none; padding: 12px; border-radius: 12px; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; box-shadow: 0 4px 10px rgba(52, 152, 219, 0.2);">
             <i class="fa-solid fa-location-crosshairs"></i> USAR MINHA LOCALIZAÇÃO ATUAL
         </button>
@@ -3263,7 +3276,7 @@
             </div>
             <div class="row" id="delivery-row" style="display: none;">
                 <span>Taxa de entrega</span>
-                <span id="delivery-val">R$ 4,99</span>
+                <span id="delivery-val">A calcular</span>
             </div>
             <div class="row" id="discount-row" style="display: none; color: #28a745; font-weight: bold;">
                 <span>Desconto Recompensa</span>
@@ -3296,6 +3309,8 @@
                     <span style="font-size: 13px; font-weight: bold; color: #666;">Entrega sem Contato</span>
                 </label>
             </div>
+
+            <div id="frete-box" aria-live="polite"></div>
 
             <div id="no-contact-instructions-field" style="display: none; margin-bottom: 15px; padding: 12px; background: #fff5f5; border-radius: 12px; border-left: 4px solid #ea1d2c;">
                 <p style="font-size: 11px; font-weight: 800; color: #ea1d2c; margin-bottom: 8px; text-transform: uppercase;">Onde o entregador deve deixar o pedido?</p>
@@ -4315,6 +4330,140 @@ let userActiveOrderData = null;
     let mapMarker = null;
     let userPosMarker = null;
 
+    // FRETE POR ZONA: as zonas e os preços vêm de settings/map_zones (gerenciador > Zonas e Taxas).
+    // Fora de todas as zonas não entregamos.
+    let zonasEntrega = null;
+    let localPendente = null;
+    let localJaPedido = false;
+    const CENTRO_MAPA = [-2.5208, -45.0811];
+    const SEM_ENTREGA = ['pacas', 'enseada 2', 'ribeirao sitio'];
+    const textoLimpo = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    const reais = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
+    // alfinete no centro padrão do mapa é de quem confirmou sem mexer: não vale como localização
+    const localValido = (lat, lng) => !!lat && !!lng && (Math.abs(lat - CENTRO_MAPA[0]) > 0.0001 || Math.abs(lng - CENTRO_MAPA[1]) > 0.0001);
+
+    onValue(ref(db, 'settings/map_zones'), (snap) => {
+        zonasEntrega = Object.values(snap.val() || {}).filter(z => z.coords).map(z => ({ ...z, value: parseFloat(z.value) }));
+        document.getElementById('lista-bairros').innerHTML = nomesBairros().map(n => `<option value="${n}">`).join('');
+        if (document.getElementById('cart-screen').classList.contains('active')) renderCart();
+    });
+
+    const nomesBairros = () => zonasEntrega.filter(z => z.bairros).map(z => z.name).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+    function zonaDoPonto(lat, lng) {
+        return zonasEntrega.find(({ coords }) => {
+            let dentro = false;
+            for (let i = 0, j = coords.length - 1; i < coords.length; j = i++) {
+                const [yi, xi] = coords[i], [yj, xj] = coords[j];
+                if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) dentro = !dentro;
+            }
+            return dentro;
+        });
+    }
+
+    function zonaDoBairro(texto) {
+        const t = textoLimpo(texto);
+        let achada = null, tamanho = 0;
+        zonasEntrega.forEach(z => (z.bairros || []).forEach(b => {
+            if (b.length > tamanho && t.includes(b)) { achada = z; tamanho = b.length; }
+        }));
+        return achada;
+    }
+
+    // situacao: ok, fora (não entregamos), bairro (falta saber onde é) ou carregando
+    function freteDe(c) {
+        if (!zonasEntrega) return { situacao: 'carregando' };
+        if (localValido(c?.lat, c?.lng)) {
+            const zona = zonaDoPonto(c.lat, c.lng);
+            if (!zona) return { situacao: 'fora', gps: true };
+            // bairros vizinhos se misturam: com o mesmo preço, vale o nome que o cliente cadastrou
+            const cadastrada = zonaDoBairro(c.bairro);
+            return { situacao: 'ok', zona: cadastrada?.value === zona.value ? cadastrada : zona, gps: true };
+        }
+        const bairro = textoLimpo(c?.bairro);
+        if (SEM_ENTREGA.some(b => bairro.includes(b))) return { situacao: 'fora' };
+        const zona = zonaDoBairro(c?.bairro) || zonaDoBairro(c?.rua);
+        return zona ? { situacao: 'ok', zona } : { situacao: 'bairro' };
+    }
+
+    function mostrarFrete(entrega, frete) {
+        const box = document.getElementById('frete-box');
+        box.className = frete.situacao === 'fora' ? 'fora' : '';
+        if (!entrega || !userProfile) { box.innerHTML = ''; return; }
+        const gps = '<button onclick="detectarLocal()"><i class="fa-solid fa-location-crosshairs"></i> Usar minha localização</button>';
+        const mapa = '<button onclick="openMapModal()">Marcar no mapa</button>';
+        if (localPendente) {
+            box.innerHTML = `<strong>Onde vamos entregar?</strong><p>Você está em um lugar diferente do endereço cadastrado.</p>
+                <div class="frete-acoes"><button onclick="escolherLocal(true)">Onde estou agora<br>${localPendente.zona ? `${localPendente.zona.name}, ${reais(localPendente.zona.value)}` : 'fora da área'}</button>
+                <button onclick="escolherLocal(false)">No meu endereço<br>${frete.zona.name}, ${reais(frete.zona.value)}</button></div>`;
+        } else if (frete.situacao === 'ok') {
+            box.innerHTML = `<strong>Entrega em ${frete.zona.name}: ${reais(frete.zona.value)}</strong>
+                <p>${frete.gps ? 'Calculado pelo local marcado no mapa.' : 'Calculado pelo bairro do seu endereço.'}</p>
+                <div class="frete-acoes">${gps}${mapa}</div>`;
+        } else if (frete.situacao === 'fora') {
+            box.innerHTML = `<strong>Não entregamos nesse endereço</strong>
+                <p>Só entregamos dentro da cidade de Pinheiro. Se o local estiver errado, marque de novo. Ou escolha Retirada e busque na loja.</p>
+                <div class="frete-acoes">${mapa}<button onclick="openAddressModal()">Mudar endereço</button></div>`;
+        } else if (frete.situacao === 'bairro') {
+            box.innerHTML = `<strong>Qual é o seu bairro?</strong><p>Precisamos dele para calcular o frete.</p>
+                <select aria-label="Bairro da entrega" onchange="escolherBairro(this.value)"><option value="">Escolha o bairro</option>${nomesBairros().map(n => `<option>${n}</option>`).join('')}</select>
+                <div class="frete-acoes">${gps}${mapa}</div>`;
+        } else {
+            box.innerHTML = 'Calculando o frete…';
+        }
+    }
+
+    function salvarLocal(lat, lng) {
+        userProfile.lat = lat;
+        userProfile.lng = lng;
+        userProfile.declinedMap = false;
+        userProfile.mapLink = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+        localStorage.setItem('userProfile', JSON.stringify(userProfile));
+    }
+
+    window.escolherBairro = function(nome) {
+        if (!nome) return;
+        userProfile.bairro = nome;
+        localStorage.setItem('userProfile', JSON.stringify(userProfile));
+        set(ref(db, `users/${userProfile.contato.replace(/\D/g, '')}/bairro`), nome);
+        renderCart();
+    };
+
+    window.escolherLocal = function(aqui) {
+        if (aqui) salvarLocal(localPendente.lat, localPendente.lng);
+        localPendente = null;
+        renderCart();
+    };
+
+    // auto = ao abrir o carrinho: se não der certo, fica o frete do bairro sem incomodar
+    window.detectarLocal = function(auto = false) {
+        const falhou = (msg) => { if (!auto) { showToast(msg); openMapModal(); } };
+        if (!navigator.geolocation) return falhou('Seu navegador não mostra a localização. Marque no mapa.');
+        if (!auto) document.querySelectorAll('.frete-acoes button').forEach(b => b.disabled = true);
+        navigator.geolocation.getCurrentPosition(({ coords }) => {
+            renderCart();
+            if (!zonasEntrega) return;
+            if (coords.accuracy > 200) return falhou('Sua localização veio imprecisa. Ajuste no mapa.');
+            const zona = zonaDoPonto(coords.latitude, coords.longitude);
+            const cadastro = freteDe({ bairro: userProfile.bairro, rua: userProfile.rua });
+            if (cadastro.zona && cadastro.zona.value !== zona?.value) {
+                localPendente = { lat: coords.latitude, lng: coords.longitude, zona };
+            } else {
+                salvarLocal(coords.latitude, coords.longitude);
+            }
+            renderCart();
+        }, () => { renderCart(); falhou('Não consegui ver sua localização. Marque no mapa.'); }, { enableHighAccuracy: true, timeout: 10000 });
+    };
+
+    function atualizarFreteNoMapa() {
+        const el = document.getElementById('map-frete');
+        const { lat, lng } = map.getCenter();
+        const mexeu = zonasEntrega && localValido(lat, lng);
+        const zona = mexeu && zonaDoPonto(lat, lng);
+        el.className = mexeu && !zona ? 'fora' : '';
+        el.innerText = !mexeu ? '' : zona ? `${zona.name}: frete ${reais(zona.value)}` : 'Não entregamos nesse local';
+    }
+
     window.openMapModal = function(fromCheckout = false) {
         document.getElementById('modal-map').style.display = 'flex';
         
@@ -4325,8 +4474,7 @@ let userActiveOrderData = null;
             btnSkip.style.display = 'none';
         }
 
-        const defaultLat = -2.5208;
-        const defaultLng = -45.0811;
+        const [defaultLat, defaultLng] = CENTRO_MAPA;
 
         if (!map) {
             map = L.map('map-display', { zoomControl: false }).setView([defaultLat, defaultLng], 16);
@@ -4346,6 +4494,7 @@ let userActiveOrderData = null;
 
             map.on('move', function() {
                 mapMarker.setLatLng(map.getCenter());
+                atualizarFreteNoMapa();
             });
         } else {
             setTimeout(() => {
@@ -4387,12 +4536,10 @@ let userActiveOrderData = null;
 
     window.confirmMapLocation = function() {
         const center = map.getCenter();
-        userProfile.lat = center.lat;
-        userProfile.lng = center.lng;
-        userProfile.declinedMap = false;
-        userProfile.mapLink = `https://www.google.com/maps/search/?api=1&query=${center.lat},${center.lng}`;
-        
-        localStorage.setItem('userProfile', JSON.stringify(userProfile));
+        if (!localValido(center.lat, center.lng)) return showToast('Arraste o mapa até a sua casa.');
+        localPendente = null;
+        salvarLocal(center.lat, center.lng);
+        if (document.getElementById('cart-screen').classList.contains('active')) renderCart();
 
         // Se estiver editando um pedido ativo (seja via banner ou tela de rastreio)
         if (activeOrderKeyToEdit) {
@@ -7387,61 +7534,13 @@ function renderFakeReviews() {
 
         const deliveryType = document.querySelector('input[name="delivery-type"]:checked')?.value || 'delivery';
         
-        let deliveryFee = 4.90;
-        let isRestricted = false;
-
-        if (userProfile && (deliveryType === 'delivery' || deliveryType === 'no_contact')) {
-            const addr = (userProfile.bairro + " " + userProfile.rua).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-            
-            if (addr.includes("pacas") || addr.includes("enseada 2")) {
-                isRestricted = true;
-            } else if (addr.includes("bubalina residencial bom viver") || addr.includes("residencial bom viver")) {
-                deliveryFee = 9.50;
-            } else if (addr.includes("pedrinhas dos fugacas")) {
-                deliveryFee = 9.50;
-            } else if (addr.includes("joao castelo")) {
-                deliveryFee = 7.90;
-            } else if (addr.includes("centro")) {
-                deliveryFee = 6.90;
-            } else if (addr.includes("alcantara")) {
-                deliveryFee = 7.90;
-            } else if (addr.includes("matriz")) {
-                deliveryFee = 8.90;
-            } else if (addr.includes("dondona soares") || addr.includes("dondona") || addr.includes("dodona soares")) {
-                deliveryFee = 9.50;
-            } else if (addr.includes("campinho")) {
-                deliveryFee = 6.90;
-            } else if (addr.includes("kiola sarney")) {
-                deliveryFee = 7.90;
-            } else if (addr.includes("antigo aeroporto") || addr.includes("aeroporto")) {
-                deliveryFee = 6.90;
-            } else if (addr.includes("enseada 1")) {
-                deliveryFee = 5.90;
-            } else if (addr.includes("enseada")) {
-                deliveryFee = 5.90;
-            } else if (addr.includes("floresta")) {
-                deliveryFee = 7.90;
-            } else if (addr.includes("sete")) {
-                deliveryFee = 6.90;
-            } else if (addr.includes("bubalina")) {
-                deliveryFee = 9.90;
-            } else if (addr.includes("ilha de ventura") || addr.includes("ilha de leonor")) {
-                deliveryFee = 9.50;
-            } else if (addr.includes("sao benedito")) {
-                deliveryFee = 7.90;
-            } else if (addr.includes("vila filuca")) {
-                deliveryFee = 9.50;
-            } else if (addr.includes("vila ze genesio")) {
-                deliveryFee = 8.90;
-            } else if (addr.includes("residencial coqueiro")) {
-                deliveryFee = 8.90;
-            } else if (addr.includes("sitio bar")) {
-                deliveryFee = 9.50;
-            } else if (addr.includes("rua do binoca")) {
-                deliveryFee = 5.90;
-            } else {
-                deliveryFee = 4.90;
-            }
+        const isEntrega = deliveryType === 'delivery' || deliveryType === 'no_contact';
+        const frete = isEntrega && !isRecharge ? freteDe(userProfile) : { situacao: 'ok' };
+        let deliveryFee = frete.zona?.value ?? 0;
+        mostrarFrete(isEntrega && !isRecharge && cart.length > 0, frete);
+        if (isEntrega && !isRecharge && cart.length > 0 && userProfile && !localValido(userProfile.lat, userProfile.lng) && !localJaPedido && document.getElementById('cart-screen').classList.contains('active')) {
+            localJaPedido = true;
+            detectarLocal(true);
         }
 
         const hasFreeStreakInCart = cart.some(i => i.isFreeStreakSnack);
@@ -7456,11 +7555,11 @@ function renderFakeReviews() {
         const existingRestrictedMsgBtn = document.getElementById('restricted-area-alert-btn');
         if (existingRestrictedMsgBtn) existingRestrictedMsgBtn.remove();
 
-        if (isRestricted && (deliveryType === 'delivery' || deliveryType === 'no_contact')) {
+        if (isEntrega && userProfile && cart.length > 0 && (frete.situacao !== 'ok' || localPendente)) {
             const msgDiv = document.createElement('div');
             msgDiv.id = 'restricted-area-alert';
             msgDiv.className = 'restricted-msg';
-            msgDiv.innerText = "NÃO ENTREGAMOS NESTA REGIÃO";
+            msgDiv.innerText = localPendente ? "ESCOLHA ONDE VAMOS ENTREGAR" : { fora: "NÃO ENTREGAMOS NESTA REGIÃO", bairro: "ESCOLHA SEU BAIRRO PARA CALCULAR O FRETE", carregando: "CALCULANDO O FRETE..." }[frete.situacao];
             container.appendChild(msgDiv);
 
             const msgDivBtn = msgDiv.cloneNode(true);
@@ -7525,7 +7624,11 @@ function renderFakeReviews() {
             deliveryRow.style.display = 'none';
         }
 
-        if (deliveryFee === 0 && (subtotal > 0 || hasFreeStreakInCart) && (deliveryType === 'delivery' || deliveryType === 'no_contact')) {
+        if (isEntrega && !frete.zona) {
+            deliveryValEl.innerText = frete.situacao === 'fora' ? "Não entregamos" : "A calcular";
+            deliveryValEl.style.color = "inherit";
+            deliveryValEl.style.fontWeight = "normal";
+        } else if (deliveryFee === 0 && (subtotal > 0 || hasFreeStreakInCart) && (deliveryType === 'delivery' || deliveryType === 'no_contact')) {
             deliveryValEl.innerText = "Grátis";
             deliveryValEl.style.color = "#28a745";
             deliveryValEl.style.fontWeight = "bold";
@@ -8717,6 +8820,8 @@ document.getElementById('btn-add-to-active').onclick = function() {
     coupon: appliedCoupon,
     total: finalTotal,
     deliveryFee: 0,
+    fretePorZona: true,
+    zoneName: userActiveOrderData.zoneName || null,
     deliveryType: userActiveOrderData.deliveryType,
     paymentMethod: paymentMethod,
     change: paymentMethod === 'especie' ? changeVal : null,
@@ -8916,9 +9021,11 @@ document.getElementById('btn-add-to-active').onclick = function() {
         const userKey = userProfile.contato.replace(/\D/g, '');
         set(ref(db, 'users/' + userKey), userProfile);
 
+        localPendente = null;
         updateLocationUI();
         if(document.getElementById('cart-screen').classList.contains('active')) renderCart();
         document.getElementById('modal-address').style.display = 'none';
+        if (freteDe(userProfile).situacao === 'fora') showToast('Não entregamos nesse endereço.');
     };
 
     backBtn.onclick = () => {
@@ -9177,95 +9284,6 @@ document.getElementById('btn-add-to-active').onclick = function() {
         }
     }
 
-    window.processFinalOrder = async () => {
-        const loader = document.getElementById('order-processing-loader');
-        loader.style.display = 'flex';
-
-        const subtotal = cart.reduce((acc, curr) => acc + (curr.price * curr.qty), 0);
-        const deliveryType = document.querySelector('input[name="delivery-type"]:checked')?.value || 'delivery';
-        let deliveryFee = (deliveryType === 'delivery' || deliveryType === 'no_contact') ? 4.99 : 0; 
-        
-        const hasFreeStreak = cart.some(i => i.isFreeStreakSnack);
-        const totalComFrete = subtotal + deliveryFee;
-        const minVal = (deliveryType === 'delivery' || deliveryType === 'no_contact') ? 20 : 15;
-
-        if (hasFreeStreak) {
-            if (deliveryType === 'pickup' && subtotal === 0) {
-                loader.style.display = 'none';
-                showToast("Para retirar o lanche grátis, adicione outro item ou escolha Entrega!");
-                return;
-            }
-        } else if (totalComFrete < minVal) {
-            loader.style.display = 'none';
-            showToast(minVal === 20 ? "O total com frete deve ser no mínimo R$ 20,00" : "O total deve ser no mínimo R$ 15,00 para retirada");
-            return;
-        }
-
-        if ((deliveryType === 'delivery' || deliveryType === 'no_contact') && !userProfile.lat && !userProfile.declinedMap) {
-            loader.style.display = 'none';
-            document.getElementById('modal-map-ask').style.display = 'flex';
-            return;
-        }
-
-        let currentFinalTotal = Math.max(0, (subtotal + deliveryFee) - couponDiscount);
-        
-        const extras = [];
-        document.querySelectorAll('.opt-brinde-dinamico:checked').forEach(cb => extras.push(cb.getAttribute('data-nome')));
-
-        const paymentMethod = document.querySelector('input[name="pay-method"]:checked').value;
-        const changeVal = document.getElementById('pay-change').value;
-
-        let obsFinal = document.getElementById('order-observation').value;
-        if(deliveryType === 'no_contact') {
-            const instrucao = document.getElementById('no-contact-text').value;
-            obsFinal = `(ENTREGA SEM CONTATO: ${instrucao || 'Não especificado'}) ` + obsFinal;
-        }
-
-        const newOrderRef = push(ref(db, 'orders'));
-        const orderData = {
-            cliente: userProfile,
-            items: cart.filter(i => !i.isLocked),
-            extras: extras,
-            observacao: obsFinal,
-            sticker: selectedSticker,
-            coupon: appliedCoupon,
-            total: currentFinalTotal,
-            deliveryFee: deliveryFee,
-            deliveryType: deliveryType,
-            paymentMethod: paymentMethod,
-            change: paymentMethod === 'especie' ? changeVal : null,
-            modoPresente: document.getElementById('opt-presente').checked,
-            donation: selectedDonation,
-            timestamp: Date.now(),
-            status: 'pendente'
-        };
-
-        set(newOrderRef, orderData).then(async () => {
-            await deductProductStock(cart.filter(i => !i.isLocked));
-            loader.style.display = 'none';
-            const payMethodsMap = {'especie': 'Dinheiro', 'pix': 'PIX', 'credito': 'Cartão Maquininha', 'vale': 'Vale Alimentação'};
-
-            const finalCartForMsg = cart.filter(i => !i.isLocked);
-            const itemsListClean = finalCartForMsg.map(i => `${i.qty}x ${i.name}`).join('\n');
-
-            if (paymentMethod === 'pix') {
-                document.getElementById('pay-total-val').innerText = 'R$ ' + currentFinalTotal.toFixed(2).replace('.', ',');
-                
-                const payList = document.getElementById('pay-items-list');
-                if(payList) payList.innerHTML = finalCartForMsg.map(i => `<div style="display:flex; justify-content:space-between; font-size:13px;"><span style="color:#666;">${i.qty}x ${i.name}</span><span style="color:#333; font-weight:900;">R$ ${(i.price * i.qty).toFixed(2).replace('.',',')}</span></div>`).join('');
-                
-                cart = []; saveCart();
-                changeTab('payment');
-                mostrarPix(newOrderRef.key);
-            } else {
-                const msg = `   *REDLINE DELIVERY*\n==========================\n*NOVO PEDIDO PELO APP*\n\n*FORMA DE PAGTO:* ${payMethodsMap[paymentMethod]}\n*VALOR TOTAL:* R$ ${currentFinalTotal.toFixed(2).replace('.',',')}\n\n*ITENS:*\n${itemsListClean}\n==========================`;
-                cart = []; saveCart();
-                window.location.href = `https://wa.me/559881701238?text=${encodeURIComponent(msg)}`;
-                changeTab('home');
-            }
-        });
-    };
-
     document.getElementById('finish-order').onclick = async function() {
         const status = updateStoreStatusUI();
         const errorMsg = document.getElementById('status-error-msg');
@@ -9318,35 +9336,15 @@ document.getElementById('btn-add-to-active').onclick = function() {
         const subtotal = cart.reduce((acc, curr) => acc + (curr.price * curr.qty), 0);
         const deliveryType = document.querySelector('input[name="delivery-type"]:checked')?.value || 'delivery';
         const hasFreeStreakFee = cart.some(i => i.isFreeStreakSnack);
-        
-        let deliveryFee = 4.90;
-        if (deliveryType === 'pickup' || (subtotal === 0 && !hasFreeStreakFee) || cart.some(i => i.isWalletTopup)) {
-            deliveryFee = 0;
-        } else if (userProfile) {
-            const addr = (userProfile.bairro + " " + userProfile.rua).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-            if (addr.includes("bubalina residencial bom viver") || addr.includes("residencial bom viver")) deliveryFee = 9.50;
-            else if (addr.includes("pedrinhas dos fugacas")) deliveryFee = 9.50;
-            else if (addr.includes("joao castelo")) deliveryFee = 7.90;
-            else if (addr.includes("centro")) deliveryFee = 6.90;
-            else if (addr.includes("alcantara")) deliveryFee = 7.90;
-            else if (addr.includes("matriz")) deliveryFee = 8.90;
-            else if (addr.includes("dondona soares") || addr.includes("dondona") || addr.includes("dodona soares")) deliveryFee = 9.50;
-            else if (addr.includes("campinho")) deliveryFee = 6.90;
-            else if (addr.includes("kiola sarney")) deliveryFee = 7.90;
-            else if (addr.includes("antigo aeroporto") || addr.includes("aeroporto")) deliveryFee = 6.90;
-            else if (addr.includes("enseada 1")) deliveryFee = 5.90;
-            else if (addr.includes("enseada")) deliveryFee = 5.90;
-            else if (addr.includes("floresta")) deliveryFee = 7.90;
-            else if (addr.includes("sete")) deliveryFee = 6.90;
-            else if (addr.includes("bubalina")) deliveryFee = 9.90;
-            else if (addr.includes("ilha de ventura") || addr.includes("ilha de leonor")) deliveryFee = 9.50;
-            else if (addr.includes("sao benedito")) deliveryFee = 7.90;
-            else if (addr.includes("vila filuca")) deliveryFee = 9.50;
-            else if (addr.includes("vila ze genesio")) deliveryFee = 8.90;
-            else if (addr.includes("residencial coqueiro")) deliveryFee = 8.90;
-            else if (addr.includes("sitio bar")) deliveryFee = 9.50;
-            else if (addr.includes("rua do binoca")) deliveryFee = 5.90;
+        const isEntrega = deliveryType !== 'pickup' && !cart.some(i => i.isWalletTopup);
+        const frete = isEntrega ? freteDe(userProfile) : { situacao: 'ok' };
+        if (frete.situacao !== 'ok') {
+            loader.style.display = 'none';
+            showToast({ fora: 'Não entregamos nesse endereço.', bairro: 'Escolha seu bairro para calcular o frete.', carregando: 'Calculando o frete, tente de novo.' }[frete.situacao]);
+            return;
         }
+
+        let deliveryFee = (subtotal === 0 && !hasFreeStreakFee) ? 0 : (frete.zona?.value ?? 0);
 
         if(selectedClubCoupon && selectedClubCoupon.type === 'freeShipping' && deliveryType !== 'pickup' && subtotal >= 25) {
             const limit = selectedClubCoupon.limitFS || 25;
@@ -9392,6 +9390,9 @@ document.getElementById('btn-add-to-active').onclick = function() {
             coupon: appliedCoupon,
             total: currentFinalTotal,
             deliveryFee: deliveryFee,
+            fretePorZona: true,
+            zoneName: frete.zona?.name || null,
+            zoneFee: frete.zona?.value ?? null,
             deliveryType: deliveryType,
             paymentMethod: paymentMethod,
             change: paymentMethod === 'especie' ? changeVal : null,
@@ -10171,7 +10172,7 @@ let chatState = {
     payMethod: 'pix',
     troco: '',
     total: 0,
-    deliveryFee: 4.90,
+    deliveryFee: 0,
     subtotal: 0,
     isConfirmed: false
 };
@@ -10254,33 +10255,11 @@ function normalizeSearch(str) {
         .trim();
 }
 
-function calculateChatDeliveryFee(bairro, rua, deliveryType) {
-    if (deliveryType === 'pickup') return 0;
-    const addr = normalizeSearch((bairro || '') + ' ' + (rua || ''));
-    if (!addr) return 4.90;
-
-    if (addr.includes("bubalina residencial bom viver") || addr.includes("residencial bom viver")) return 9.50;
-    if (addr.includes("pedrinhas dos fugacas")) return 9.50;
-    if (addr.includes("joao castelo")) return 7.90;
-    if (addr.includes("centro")) return 6.90;
-    if (addr.includes("alcantara")) return 7.90;
-    if (addr.includes("matriz")) return 8.90;
-    if (addr.includes("dondona soares") || addr.includes("dondona") || addr.includes("dodona soares")) return 9.50;
-    if (addr.includes("campinho")) return 6.90;
-    if (addr.includes("kiola sarney")) return 7.90;
-    if (addr.includes("antigo aeroporto") || addr.includes("aeroporto")) return 6.90;
-    if (addr.includes("enseada 1") || addr.includes("enseada")) return 5.90;
-    if (addr.includes("floresta")) return 7.90;
-    if (addr.includes("sete")) return 6.90;
-    if (addr.includes("bubalina")) return 9.90;
-    if (addr.includes("ilha de ventura") || addr.includes("ilha de leonor")) return 9.50;
-    if (addr.includes("sao benedito")) return 7.90;
-    if (addr.includes("vila filuca")) return 9.50;
-    if (addr.includes("vila ze genesio")) return 8.90;
-    if (addr.includes("residencial coqueiro")) return 8.90;
-    if (addr.includes("sitio bar")) return 9.50;
-    if (addr.includes("rua do binoca")) return 5.90;
-    return 4.90;
+// o alfinete do cadastro só vale se o endereço do chat ainda for o do cadastro
+function freteDoChat() {
+    if (chatState.deliveryType === 'pickup') return { situacao: 'ok' };
+    const mesmo = userProfile && textoLimpo(userProfile.bairro) === textoLimpo(chatState.bairro) && textoLimpo(userProfile.rua) === textoLimpo(chatState.rua);
+    return freteDe({ bairro: chatState.bairro, rua: chatState.rua, lat: mesmo ? userProfile.lat : null, lng: mesmo ? userProfile.lng : null });
 }
 
 function generateTextCatalogHtml() {
@@ -10307,7 +10286,7 @@ function generateTextCatalogHtml() {
 
 function recalculateChatTotals() {
     chatState.subtotal = chatState.cartItems.reduce((acc, c) => acc + (c.product.price * c.qty), 0);
-    chatState.deliveryFee = calculateChatDeliveryFee(chatState.bairro, chatState.rua, chatState.deliveryType);
+    chatState.deliveryFee = freteDoChat().zona?.value ?? 0;
     chatState.total = chatState.subtotal + chatState.deliveryFee;
 }
 
@@ -10337,7 +10316,7 @@ function initChatFlow() {
         payMethod: 'pix',
         troco: '',
         total: 0,
-        deliveryFee: 4.90,
+        deliveryFee: 0,
         subtotal: 0,
         isConfirmed: false
     };
@@ -10487,6 +10466,7 @@ Nome: ${chatState.name || 'Desconhecido'}
 Telefone: ${chatState.phone || 'Desconhecido'}
 Endereço: ${chatState.rua || ''} ${chatState.numero || ''} ${chatState.bairro || ''}
 Logística: ${chatState.deliveryType}
+Frete: ${{ ok: chatState.deliveryType === 'pickup' ? 'sem frete (retirada)' : reais(chatState.deliveryFee), fora: 'NÃO ENTREGAMOS nesse endereço, avise o cliente e ofereça retirada', bairro: 'falta o bairro, pergunte', carregando: 'calculando' }[freteDoChat().situacao]} (nunca invente outro valor)
 Pagamento: ${chatState.payMethod} (Troco: ${chatState.troco || 'Não informado'})
 Observações: ${chatState.obs || 'Nenhuma'}
 
@@ -10777,6 +10757,16 @@ async function sendOrderFromChat() {
         return;
     }
 
+    const frete = freteDoChat();
+    if (frete.situacao === 'fora') {
+        botReply(`Não entregamos nesse endereço. Só entregamos dentro da cidade de Pinheiro. Se quiser, você pode buscar na loja:`, [{ text: 'Buscar na loja', value: 'Vou retirar na loja' }], 300);
+        return;
+    }
+    if (frete.situacao !== 'ok') {
+        botReply(`Qual é o seu <strong>bairro</strong>? Preciso dele para calcular o frete.`, [], 300);
+        return;
+    }
+
     showChatTypingIndicator();
     recalculateChatTotals();
 
@@ -10814,6 +10804,9 @@ async function sendOrderFromChat() {
         coupon: null,
         total: chatState.total,
         deliveryFee: chatState.deliveryFee,
+        fretePorZona: true,
+        zoneName: frete.zona?.name || null,
+        zoneFee: frete.zona?.value ?? null,
         deliveryType: chatState.deliveryType,
         paymentMethod: chatState.payMethod || 'pix',
         change: chatState.payMethod === 'especie' ? chatState.troco : null,
