@@ -2208,6 +2208,32 @@
         0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
         40% { transform: scale(1); opacity: 1; }
     }
+
+    /* LOJAS: cada uma define a própria cor em --loja */
+    .lojas-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .loja-item { background: none; border: none; padding: 0; cursor: pointer; text-align: center; display: flex; flex-direction: column; align-items: center; }
+    .loja-item strong { font-size: 12px; line-height: 1.15; color: #333; margin-top: 7px; min-height: 28px; }
+    .loja-item small { font-size: 10.5px; color: #666; margin-top: 2px; white-space: nowrap; }
+    .loja-foto { width: 62px; height: 62px; border-radius: 50%; object-fit: cover; border: 3px solid var(--loja); background: var(--loja); flex-shrink: 0; }
+    .lojas-parceiros { display: flex; align-items: center; gap: 10px; margin: 16px 0 28px; padding-top: 14px; border-top: 1px solid #e3e3e3; font-size: 13px; color: #444; }
+    .lojas-parceiros i { color: #ea1d2c; font-size: 18px; }
+    .loja-toldo { height: 24px; background: repeating-linear-gradient(90deg, var(--loja) 0 24px, white 24px 48px); -webkit-mask: linear-gradient(#000 0 0) top / 100% 12px no-repeat, radial-gradient(circle at 50% 0, #000 11.5px, transparent 12px) 0 11px / 24px 12px repeat-x; mask: linear-gradient(#000 0 0) top / 100% 12px no-repeat, radial-gradient(circle at 50% 0, #000 11.5px, transparent 12px) 0 11px / 24px 12px repeat-x; }
+    #loja-screen { padding: 0 0 100px; background: #fff; }
+    .loja-banner { position: relative; height: 200px; background: var(--loja); overflow: hidden; }
+    .loja-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .loja-banner .loja-toldo { position: absolute; top: 0; left: 0; right: 0; }
+    .loja-voltar { position: absolute; top: 36px; left: 16px; width: 40px; height: 40px; border-radius: 50%; border: none; background: white; color: #333; font-size: 16px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+    .loja-topo { display: flex; gap: 14px; align-items: center; padding: 16px 20px; background: var(--loja); color: white; }
+    .loja-topo .loja-foto { width: 74px; height: 74px; border-color: white; }
+    .loja-topo h2 { font-size: 24px; line-height: 1.1; font-weight: 900; }
+    .loja-topo p { font-size: 13px; line-height: 1.35; margin-top: 4px; }
+    .loja-produtos { padding: 0 20px; }
+    .loja-produtos h3 { font-size: 18px; color: #333; margin: 22px 0 12px; }
+    .loja-secoes { position: sticky; top: 0; z-index: 5; display: flex; gap: 20px; overflow-x: auto; background: white; padding: 0 20px; border-bottom: 1px solid #e3e3e3; }
+    .loja-secoes button { background: none; border: none; padding: 14px 0; font-size: 13px; font-weight: 700; color: var(--loja); white-space: nowrap; cursor: pointer; }
+    .loja-creditos { padding: 24px 20px 0; font-size: 11px; color: #767676; }
+    .loja-produtos h3 { scroll-margin-top: 58px; }
+    #loja-screen .add-btn { background: var(--loja); color: white; }
     </style>
     <script>
         if (window.location.protocol.startsWith('http')) {
@@ -2885,6 +2911,14 @@
             <i class="fa-solid fa-chevron-right" style="color: #ccc; font-size: 12px;"></i>
         </div>
 
+        <div id="lojas-secao">
+            <div class="section-title">
+                <h3>Lojas</h3>
+            </div>
+            <div class="lojas-grid" id="lojas-lista"></div>
+            <p class="lojas-parceiros"><i class="fa-solid fa-motorcycle"></i> <span><strong>Parceiros RedLine:</strong> entregas em toda PHO - MA</span></p>
+        </div>
+
         <div id="modal-whatsapp-choice" class="modal-overlay" style="z-index: 30000;">
             <div class="modal-content" style="text-align: center; gap: 15px; padding: 25px;">
                 <div style="background: #25d366; width: 65px; height: 60px; border-radius: 20px; display: flex; align-items: center; justify-content: center; color: white; margin: 0 auto; font-size: 32px; box-shadow: 0 8px 20px rgba(37, 211, 102, 0.2);">
@@ -3319,6 +3353,14 @@
             <h2 id="subline-total-display" style="color: var(--primary-orange); font-size: 24px;">R$ 0,00</h2>
         </div>
         <button id="btn-add-subline-cart" class="btn-next" style="padding: 10px 18px; border-radius: 10px; box-shadow: 0 4px 10px rgba(244, 107, 33, 0.3); font-size: 13px; margin-right: -8px;">Confirmar SubLine</button>
+    </div>
+</section>
+
+<section id="loja-screen" class="screen">
+    <div id="loja-conteudo"></div>
+    <div id="loja-carrinho" class="floating-cart-bar" onclick="changeTab('cart')">
+        <span style="font-weight: bold;"></span>
+        <span style="font-weight: bold;">Ver pedido <i class="fa-solid fa-chevron-right" style="font-size: 12px;"></i></span>
     </div>
 </section>
 
@@ -6447,6 +6489,7 @@ function renderFakeReviews() {
         }, { threshold: 0.1 });
 
         document.querySelectorAll('.marmita-observer-trigger, .subline-observer-trigger, .gta-observer-trigger').forEach(el => observer.observe(el));
+        renderLojas();
     }
 
     function getThumb(url) {
@@ -6496,6 +6539,117 @@ function renderFakeReviews() {
         marmitasEsgotadas = snap.val() === true;
         atualizarAvisoMarmitas();
     });
+
+    // Vitrine por loja: só reorganiza os mesmos produtos. "fotos" é o crédito exigido pela licença das imagens (Wikimedia Commons).
+    // secoes: [título, categorias]. Sobremesas e bebidas entram no fim de todas.
+    const LOJAS = [
+        { id: 'burger', nome: 'Brasa Bruta', frase: 'Hambúrguer alto, chapa quente.', cor: '#8c2f16',
+          capa: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Food_burger_004_homemade_with_cheddar_and_bacon.jpg/960px-Food_burger_004_homemade_with_cheddar_and_bacon.jpg',
+          perfil: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Argentine_homemade_hamburger_with_lettuce,_tomato_and_cheese.jpg/330px-Argentine_homemade_hamburger_with_lettuce,_tomato_and_cheese.jpg',
+          fotos: 'Jan Helebrant (CC0) e Horacio Cambeiro (CC BY-SA 3.0)',
+          secoes: [['Hambúrgueres', ['Hambúrguer', 'Hambúrguer ARTESANAIS', 'Lanches']], ['Combos', ['Combos']], ['Batatas e petiscos', ['Petiscos']]] },
+        { id: 'marmita', nome: 'Panela Cheia', frase: 'Comida de casa, bem servida.', cor: '#2f6b3a',
+          capa: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Bife_a_parmegiana_com_arroz_e_batata_frita.jpg/960px-Bife_a_parmegiana_com_arroz_e_batata_frita.jpg',
+          perfil: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Feijoada_completa.jpg/330px-Feijoada_completa.jpg',
+          fotos: 'Márcia Cristina Machado (CC BY-SA 4.0) e Andre Rebeiro (CC BY 2.0)',
+          secoes: [['Marmitas', ['Marmitas', 'Refeições Família']], ['Acompanhamentos', ['Adicionais']]] },
+        { id: 'dog', nome: 'Dog Latido', frase: 'Cachorro-quente que late alto.', cor: '#c2410c',
+          capa: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/(2014-11-22)_Friends_Dog_-_Paragua%C3%A7u_Paulista_-_Hot_dog_ma%C3%A7aricado_Romerito_Pontes_(15250462763).jpg/960px-(2014-11-22)_Friends_Dog_-_Paragua%C3%A7u_Paulista_-_Hot_dog_ma%C3%A7aricado_Romerito_Pontes_(15250462763).jpg',
+          perfil: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Cachorro-quente.jpg/330px-Cachorro-quente.jpg',
+          fotos: 'Romerito Pontes (CC BY 2.0) e إيان (CC BY-SA 4.0)',
+          secoes: [['Cachorros-quentes', ['Cachorro Quente']], ['Batatas e petiscos', ['Petiscos']]] },
+        { id: 'sub', nome: 'Metro do Pão', frase: 'Sub montado do seu jeito.', cor: '#5b6b12',
+          capa: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Wawa_classic_chicken_salad_hoagie.jpeg/960px-Wawa_classic_chicken_salad_hoagie.jpeg',
+          perfil: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Mmm...meatball_sub_(5183008075).jpg/330px-Mmm...meatball_sub_(5183008075).jpg',
+          fotos: 'Dough4872 (CC BY-SA 4.0) e jeffreyw (CC BY 2.0)',
+          secoes: [['Sublines', ['SubLine']], ['Batatas e petiscos', ['Petiscos']]] },
+        { id: 'pizza', nome: 'Broto & Borda', frase: 'Pizza broto e macarronada com muito molho.', cor: '#b3202c',
+          capa: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Pizza_calabresa_argentina_(presentaci%C3%B3n).jpg/960px-Pizza_calabresa_argentina_(presentaci%C3%B3n).jpg',
+          perfil: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Pizza_Calabresa_(Argentina).jpg/330px-Pizza_Calabresa_(Argentina).jpg',
+          fotos: 'Horacio Cambeiro (CC BY 4.0)',
+          secoes: [['Pizzas broto', ['Mini Pizzas']], ['Macarronadas', ['Macarronadas']]] }
+    ];
+    const SECOES_DE_TODAS = [['Sobremesas', ['Doces', 'Bolos']], ['Bebidas', ['Bebidas']]];
+    const LOJA_LOCAL = 'PHO - MA';
+    let lojaAtual = null;
+
+    // Oferta relâmpago pode vir sem categoria ou em "Adicionais"; aí vale o nome. A ordem importa:
+    // "Marmitex ... Batata frita" é marmita e "2 Hamburguer 2 Sucos" é hambúrguer.
+    const CATEGORIA_PELO_NOME = [
+        [/marmit|picanha|bisteca|churrasq|executiv/i, 'Marmitas'], [/dog|cachorro/i, 'Cachorro Quente'], [/sub/i, 'SubLine'],
+        [/pizza/i, 'Mini Pizzas'], [/macarr|l[aá]me[mn]/i, 'Macarronadas'], [/hamb|burg|sandu|big/i, 'Hambúrguer'],
+        [/combo/i, 'Combos'], [/batata|nugget|coxinha/i, 'Petiscos'], [/suco|refri|coca|guaran|[aá]gua/i, 'Bebidas'], [/bolo|doce/i, 'Doces']
+    ];
+
+    function categoriaNaLoja(p) {
+        const categoria = (p.category || '').trim();
+        const conhecida = [...LOJAS.flatMap(l => l.secoes), ...SECOES_DE_TODAS].some(([, cats]) => cats.includes(categoria));
+        if (conhecida && !(p.isFlashDeal && categoria === 'Adicionais')) return categoria;
+        if (/sandu/i.test(p.weight || '')) return 'Hambúrguer';
+        return CATEGORIA_PELO_NOME.find(([nome]) => nome.test(p.name))?.[1] || 'Adicionais';
+    }
+
+    const fotoLoja = (l) => `<img class="loja-foto" style="--loja: ${l.cor};" src="${l.perfil}" alt="">`;
+
+    function renderLojas() {
+        document.getElementById('lojas-lista').innerHTML = LOJAS.map(l => `
+            <button type="button" class="loja-item" onclick="abrirLoja('${l.id}')">
+                ${fotoLoja(l)}
+                <strong>${l.nome}</strong>
+                <small><i class="fa-solid fa-location-dot"></i> ${LOJA_LOCAL}</small>
+            </button>
+        `).join('');
+        if (lojaAtual) renderLoja();
+    }
+
+    function renderLoja() {
+        const l = lojaAtual;
+        const tela = document.getElementById('loja-conteudo');
+        const ordenados = [...allProducts].sort((a, b) => (a.order || 0) - (b.order || 0));
+        const da = (cats) => ordenados.filter(p => cats.includes(categoriaNaLoja(p)));
+        const blocos = [
+            ['Ofertas relâmpago', da(l.secoes.flatMap(([, cats]) => cats)).filter(p => p.isFlashDeal)],
+            ...l.secoes.map(([titulo, cats]) => [titulo, da(cats).filter(p => !p.isFlashDeal)]),
+            ...SECOES_DE_TODAS.map(([titulo, cats]) => [titulo, da(cats)])
+        ].filter(([, produtos]) => produtos.length > 0);
+
+        tela.style.setProperty('--loja', l.cor);
+        tela.innerHTML = `
+            <div class="loja-banner">
+                <img src="${l.capa}" alt="">
+                <div class="loja-toldo"></div>
+                <button type="button" class="loja-voltar" aria-label="Voltar" onclick="changeTab('home')"><i class="fa-solid fa-arrow-left"></i></button>
+            </div>
+            <div class="loja-topo">
+                ${fotoLoja(l)}
+                <div>
+                    <h2>${l.nome}</h2>
+                    <p>${l.frase}</p>
+                    <p><i class="fa-solid fa-location-dot"></i> ${LOJA_LOCAL}</p>
+                </div>
+            </div>
+            <div class="loja-secoes">${blocos.map(([titulo], i) => `<button type="button" onclick="document.getElementById('loja-secao-${i}').scrollIntoView()">${titulo}</button>`).join('')}</div>
+            <div class="loja-produtos"></div>
+            <p class="loja-creditos">Fotos de capa e perfil ilustrativas: ${l.fotos}, Wikimedia Commons</p>
+        `;
+        const lista = tela.querySelector('.loja-produtos');
+        blocos.forEach(([titulo, produtos], i) => {
+            const h3 = document.createElement('h3');
+            h3.id = `loja-secao-${i}`;
+            h3.innerText = titulo;
+            const grade = document.createElement('div');
+            grade.className = 'product-grid';
+            produtos.forEach(p => grade.appendChild(createProductCard(p)));
+            lista.append(h3, grade);
+        });
+    }
+
+    window.abrirLoja = function(id) {
+        lojaAtual = LOJAS.find(l => l.id === id);
+        renderLoja();
+        changeTab('loja');
+        document.getElementById('loja-screen').scrollTo(0, 0);
+    };
 
     function createProductCard(p) {
         const card = document.createElement('div');
@@ -6947,6 +7101,11 @@ function renderFakeReviews() {
         const floatTotal = document.getElementById('float-total');
         const isHome = document.getElementById('home-screen').classList.contains('active');
         
+        const barraLoja = document.getElementById('loja-carrinho');
+        const qtdLoja = cart.reduce((acc, curr) => acc + curr.qty, 0);
+        barraLoja.style.display = qtdLoja > 0 ? 'flex' : 'none';
+        barraLoja.firstElementChild.innerText = `${qtdLoja} ${qtdLoja === 1 ? 'item' : 'itens'} • R$ ${cart.reduce((acc, curr) => acc + (curr.price * curr.qty), 0).toFixed(2).replace('.', ',')}`;
+
         if (cart.length > 0 && isHome) {
             let total = cart.reduce((acc, curr) => acc + (curr.price * curr.qty), 0);
             let qty = cart.reduce((acc, curr) => acc + curr.qty, 0);
@@ -8470,7 +8629,7 @@ document.getElementById('confirm-sticker').onclick = () => {
             </div>
         `;
     }
-document.getElementById('btn-back-details').onclick = () => changeTab('home');
+document.getElementById('btn-back-details').onclick = () => changeTab(lojaAtual ? 'loja' : 'home');
 document.getElementById('back-home').onclick = () => changeTab('home');
 
 document.getElementById('btn-add-to-active').onclick = function() {
@@ -9386,7 +9545,11 @@ window.changeTab = function(tab) {
             }
             const floatingCart = document.getElementById('floating-cart');
             if(floatingCart) floatingCart.style.display = 'none';
+        } else if(tab === 'loja') {
+            document.getElementById('loja-screen').classList.add('active');
+            updateFloatingCart();
         } else if(tab === 'home') {
+        lojaAtual = null;
         document.getElementById('home-screen').classList.add('active');
         document.getElementById('nav-home').classList.add('active');
         updateFloatingCart();
