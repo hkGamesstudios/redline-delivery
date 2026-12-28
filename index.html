@@ -4336,7 +4336,7 @@ let userActiveOrderData = null;
     let localPendente = null;
     let localJaPedido = false;
     const CENTRO_MAPA = [-2.5208, -45.0811];
-    const SEM_ENTREGA = ['pacas', 'enseada 2', 'ribeirao sitio'];
+    const SEM_ENTREGA = ['pacas', 'enseada 2', 'ribeirao sitio', 'maranhao novo', 'ponta de santana', 'ponta branca', 'santo antonio dos carvalhos', 'agrovila', 'zona rural', 'ecoville'];
     const textoLimpo = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
     const reais = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
     // alfinete no centro padrão do mapa é de quem confirmou sem mexer: não vale como localização
@@ -4361,14 +4361,17 @@ let userActiveOrderData = null;
         });
     }
 
-    function zonaDoBairro(texto) {
+    function zonaDoBairro(texto, lista = 'bairros') {
         const t = textoLimpo(texto);
         let achada = null, tamanho = 0;
-        zonasEntrega.forEach(z => (z.bairros || []).forEach(b => {
+        zonasEntrega.forEach(z => (z[lista] || []).forEach(b => {
             if (b.length > tamanho && t.includes(b)) { achada = z; tamanho = b.length; }
         }));
         return achada;
     }
+
+    // "locais" são lugares que o cliente escreve na rua ou na referência, com outro nome no bairro (Cidade Jardins vem como Enseada)
+    const zonaDoCadastro = (c) => zonaDoBairro(`${c.bairro} ${c.rua} ${c.ref}`, 'locais') || zonaDoBairro(c.bairro);
 
     // situacao: ok, fora (não entregamos), bairro (falta saber onde é) ou carregando
     function freteDe(c) {
@@ -4377,12 +4380,12 @@ let userActiveOrderData = null;
             const zona = zonaDoPonto(c.lat, c.lng);
             if (!zona) return { situacao: 'fora', gps: true };
             // bairros vizinhos se misturam: com o mesmo preço, vale o nome que o cliente cadastrou
-            const cadastrada = zonaDoBairro(c.bairro);
+            const cadastrada = zonaDoCadastro(c);
             return { situacao: 'ok', zona: cadastrada?.value === zona.value ? cadastrada : zona, gps: true };
         }
         const bairro = textoLimpo(c?.bairro);
         if (SEM_ENTREGA.some(b => bairro.includes(b))) return { situacao: 'fora' };
-        const zona = zonaDoBairro(c?.bairro) || zonaDoBairro(c?.rua);
+        const zona = c && (zonaDoCadastro(c) || zonaDoBairro(c.rua));
         return zona ? { situacao: 'ok', zona } : { situacao: 'bairro' };
     }
 
@@ -4445,7 +4448,7 @@ let userActiveOrderData = null;
             if (!zonasEntrega) return;
             if (coords.accuracy > 200) return falhou('Sua localização veio imprecisa. Ajuste no mapa.');
             const zona = zonaDoPonto(coords.latitude, coords.longitude);
-            const cadastro = freteDe({ bairro: userProfile.bairro, rua: userProfile.rua });
+            const cadastro = freteDe({ ...userProfile, lat: null });
             if (cadastro.zona && cadastro.zona.value !== zona?.value) {
                 localPendente = { lat: coords.latitude, lng: coords.longitude, zona };
             } else {
@@ -10259,7 +10262,7 @@ function normalizeSearch(str) {
 function freteDoChat() {
     if (chatState.deliveryType === 'pickup') return { situacao: 'ok' };
     const mesmo = userProfile && textoLimpo(userProfile.bairro) === textoLimpo(chatState.bairro) && textoLimpo(userProfile.rua) === textoLimpo(chatState.rua);
-    return freteDe({ bairro: chatState.bairro, rua: chatState.rua, lat: mesmo ? userProfile.lat : null, lng: mesmo ? userProfile.lng : null });
+    return freteDe({ bairro: chatState.bairro, rua: chatState.rua, ref: chatState.ref, lat: mesmo ? userProfile.lat : null, lng: mesmo ? userProfile.lng : null });
 }
 
 function generateTextCatalogHtml() {
