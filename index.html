@@ -6244,7 +6244,7 @@ function renderFakeReviews() {
                             <div style="position: relative; width: 110px; height: 110px; flex-shrink: 0; border-radius: 12px; overflow: hidden; background: #f5f5f5;">
                                 <img src="${getThumb(p.img)}" style="width: 100%; height: 100%; object-fit: cover;">
                                 <span style="position: absolute; top: 5px; left: 5px; background: #ea1d2c; color: white; font-size: 8px; font-weight: 900; padding: 2px 6px; border-radius: 4px; text-transform: uppercase;">
-                                    🔥 PROMO
+                                    ${marmitaForaDoHorario(p) ? 'A partir das 18:00' : '🔥 PROMO'}
                                 </span>
                             </div>
                             <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-height: 110px; overflow: hidden;">
@@ -6259,7 +6259,7 @@ function renderFakeReviews() {
                                             <span style="font-size: 18px; font-weight: 900; color: #ea1d2c; line-height: 1;">R$ ${currentPrice}</span>
                                         </div>
                                     `}
-                                    <button class="flash-add-btn" style="background: #ea1d2c; color: white; border: none; width: 36px; height: 36px; border-radius: 10px; font-size: 16px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(234, 29, 44, 0.3); flex-shrink: 0;">
+                                    <button class="flash-add-btn" style="background: ${marmitaForaDoHorario(p) ? '#bbb' : '#ea1d2c'}; color: white; border: none; width: 36px; height: 36px; border-radius: 10px; font-size: 16px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(234, 29, 44, 0.3); flex-shrink: 0;">
                                         <i class="fa-solid fa-plus"></i>
                                     </button>
                                 </div>
@@ -6271,7 +6271,7 @@ function renderFakeReviews() {
                             <div style="position: relative; width: 100%; height: 115px; background: #f5f5f5;">
                                 <img src="${getThumb(p.img)}" style="width: 100%; height: 100%; object-fit: cover; display: block;">
                                 <span style="position: absolute; top: 6px; left: 6px; background: #ea1d2c; color: white; font-size: 8px; font-weight: 900; padding: 2px 6px; border-radius: 4px; text-transform: uppercase;">
-                                    🔥 PROMO
+                                    ${marmitaForaDoHorario(p) ? 'A partir das 18:00' : '🔥 PROMO'}
                                 </span>
                             </div>
                             <div style="padding: 10px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
@@ -6286,7 +6286,7 @@ function renderFakeReviews() {
                                             <span style="font-size: 15px; font-weight: 900; color: #ea1d2c; line-height: 1;">R$ ${currentPrice}</span>
                                         </div>
                                     `}
-                                    <button class="flash-add-btn" style="background: #ea1d2c; color: white; border: none; width: 32px; height: 32px; border-radius: 8px; font-size: 15px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(234, 29, 44, 0.3); flex-shrink: 0;">
+                                    <button class="flash-add-btn" style="background: ${marmitaForaDoHorario(p) ? '#bbb' : '#ea1d2c'}; color: white; border: none; width: 32px; height: 32px; border-radius: 8px; font-size: 15px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(234, 29, 44, 0.3); flex-shrink: 0;">
                                         <i class="fa-solid fa-plus"></i>
                                     </button>
                                 </div>
