@@ -6456,9 +6456,9 @@ function renderFakeReviews() {
 }
 
     function ehMarmita(item) {
-        // itens de "Recomprar" podem vir sem categoria
+        // itens de "Recomprar" e ofertas relâmpago podem vir sem categoria
         const categoria = item.category || allProducts.find(p => p.name === item.name)?.category || '';
-        return categoria.trim() === 'Marmitas';
+        return categoria.trim() === 'Marmitas' || /marmit/i.test(item.name || '');
     }
 
     function marmitaEsgotada(item) {
