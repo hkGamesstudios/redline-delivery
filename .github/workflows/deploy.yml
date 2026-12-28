@@ -13,16 +13,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Conferir se o arquivo esta inteiro
+      - name: Avisar o site e conferir se chegou
         run: |
-          test "$(wc -c < index.html)" -gt 100000
-          tail -c 200 index.html | grep -q '</html>'
-      - name: Enviar para a HostGator
-        env:
-          FTP_USER: deploy@redlinedelivery.com.br
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-        # envia com outro nome e so depois renomeia, para o site nunca ficar pela metade
-        run: |
-          curl -sS --fail --ssl-reqd --retry 3 -u "$FTP_USER:$FTP_PASSWORD" \
-            -T index.html -Q '-RNFR index.html.novo' -Q '-RNTO index.html' \
-            ftp://br980.hostgator.com.br/index.html.novo
+          for i in 1 2 3 4 5 6; do
+            curl -sS --max-time 60 https://redlinedelivery.com.br/atualizar.php || true
+            curl -sS --max-time 60 "https://redlinedelivery.com.br/index.html?v=$GITHUB_RUN_ID-$i" -o no-ar.html || true
+            sed -i -E 's/sb_secret_[A-Za-z0-9_-]+/__CHAVE_SUPABASE__/g' no-ar.html
+            cmp -s index.html no-ar.html && echo "No ar." && exit 0
+            sleep 10
+          done
+          echo "O site nao ficou igual ao repositorio." && exit 1
