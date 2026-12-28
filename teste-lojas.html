@@ -2232,6 +2232,7 @@
     .loja-produtos h3 { font-size: 18px; color: #333; margin: 22px 0 12px; }
     .loja-secoes { position: sticky; top: 0; z-index: 5; display: flex; gap: 20px; overflow-x: auto; background: white; padding: 0 20px; border-bottom: 1px solid #e3e3e3; }
     .loja-secoes button { background: none; border: none; padding: 14px 0; font-size: 13px; font-weight: 700; color: var(--loja); white-space: nowrap; cursor: pointer; }
+    .loja-creditos { padding: 24px 20px 0; font-size: 11px; color: #767676; }
     .loja-produtos h3 { scroll-margin-top: 58px; }
     #loja-screen .add-btn { background: var(--loja); color: white; }
     </style>
@@ -6542,18 +6543,33 @@ function renderFakeReviews() {
         atualizarAvisoMarmitas();
     });
 
-    // Vitrine por loja: só reorganiza os mesmos produtos. "banner" é o id do produto que aparece na foto grande.
+    // Vitrine por loja: só reorganiza os mesmos produtos. "fotos" é o crédito exigido pela licença das imagens (Wikimedia Commons).
     // secoes: [título, categorias]. Sobremesas e bebidas entram no fim de todas.
     const LOJAS = [
-        { id: 'burger', nome: 'Brasa Bruta', frase: 'Hambúrguer alto, chapa quente.', cor: '#8c2f16', banner: 'p14', perfil: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=200&h=200&fit=crop&q=80',
+        { id: 'burger', nome: 'Brasa Bruta', frase: 'Hambúrguer alto, chapa quente.', cor: '#8c2f16',
+          capa: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Food_burger_004_homemade_with_cheddar_and_bacon.jpg/960px-Food_burger_004_homemade_with_cheddar_and_bacon.jpg',
+          perfil: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Argentine_homemade_hamburger_with_lettuce,_tomato_and_cheese.jpg/330px-Argentine_homemade_hamburger_with_lettuce,_tomato_and_cheese.jpg',
+          fotos: 'Jan Helebrant (CC0) e Horacio Cambeiro (CC BY-SA 3.0)',
           secoes: [['Hambúrgueres', ['Hambúrguer', 'Hambúrguer ARTESANAIS', 'Lanches']], ['Combos', ['Combos']], ['Batatas e petiscos', ['Petiscos']]] },
-        { id: 'marmita', nome: 'Panela Cheia', frase: 'Comida de casa, bem servida.', cor: '#2f6b3a', banner: 'p51', perfil: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=200&h=200&fit=crop&q=80',
+        { id: 'marmita', nome: 'Panela Cheia', frase: 'Comida de casa, bem servida.', cor: '#2f6b3a',
+          capa: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Bife_a_parmegiana_com_arroz_e_batata_frita.jpg/960px-Bife_a_parmegiana_com_arroz_e_batata_frita.jpg',
+          perfil: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Feijoada_completa.jpg/330px-Feijoada_completa.jpg',
+          fotos: 'Márcia Cristina Machado (CC BY-SA 4.0) e Andre Rebeiro (CC BY 2.0)',
           secoes: [['Marmitas', ['Marmitas', 'Refeições Família']], ['Acompanhamentos', ['Adicionais']]] },
-        { id: 'dog', nome: 'Dog Latido', frase: 'Cachorro-quente que late alto.', cor: '#c2410c', banner: 'p_tudo_c', perfil: 'https://images.unsplash.com/photo-1619740455993-9e612b1af08a?w=200&h=200&fit=crop&q=80',
+        { id: 'dog', nome: 'Dog Latido', frase: 'Cachorro-quente que late alto.', cor: '#c2410c',
+          capa: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/(2014-11-22)_Friends_Dog_-_Paragua%C3%A7u_Paulista_-_Hot_dog_ma%C3%A7aricado_Romerito_Pontes_(15250462763).jpg/960px-(2014-11-22)_Friends_Dog_-_Paragua%C3%A7u_Paulista_-_Hot_dog_ma%C3%A7aricado_Romerito_Pontes_(15250462763).jpg',
+          perfil: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Cachorro-quente.jpg/330px-Cachorro-quente.jpg',
+          fotos: 'Romerito Pontes (CC BY 2.0) e إيان (CC BY-SA 4.0)',
           secoes: [['Cachorros-quentes', ['Cachorro Quente']], ['Batatas e petiscos', ['Petiscos']]] },
-        { id: 'sub', nome: 'Metro do Pão', frase: 'Sub montado do seu jeito.', cor: '#5b6b12', banner: 'p16', perfil: 'https://images.unsplash.com/photo-1509722747041-616f39b57569?w=200&h=200&fit=crop&q=80',
+        { id: 'sub', nome: 'Metro do Pão', frase: 'Sub montado do seu jeito.', cor: '#5b6b12',
+          capa: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Wawa_classic_chicken_salad_hoagie.jpeg/960px-Wawa_classic_chicken_salad_hoagie.jpeg',
+          perfil: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Mmm...meatball_sub_(5183008075).jpg/330px-Mmm...meatball_sub_(5183008075).jpg',
+          fotos: 'Dough4872 (CC BY-SA 4.0) e jeffreyw (CC BY 2.0)',
           secoes: [['Sublines', ['SubLine']], ['Batatas e petiscos', ['Petiscos']]] },
-        { id: 'pizza', nome: 'Broto & Borda', frase: 'Pizza broto e macarronada com muito molho.', cor: '#b3202c', banner: 'p38', perfil: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=200&h=200&fit=crop&q=80',
+        { id: 'pizza', nome: 'Broto & Borda', frase: 'Pizza broto e macarronada com muito molho.', cor: '#b3202c',
+          capa: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Pizza_calabresa_argentina_(presentaci%C3%B3n).jpg/960px-Pizza_calabresa_argentina_(presentaci%C3%B3n).jpg',
+          perfil: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Pizza_Calabresa_(Argentina).jpg/330px-Pizza_Calabresa_(Argentina).jpg',
+          fotos: 'Horacio Cambeiro (CC BY 4.0)',
           secoes: [['Pizzas broto', ['Mini Pizzas']], ['Macarronadas', ['Macarronadas']]] }
     ];
     const SECOES_DE_TODAS = [['Sobremesas', ['Doces', 'Bolos']], ['Bebidas', ['Bebidas']]];
@@ -6592,7 +6608,6 @@ function renderFakeReviews() {
     function renderLoja() {
         const l = lojaAtual;
         const tela = document.getElementById('loja-conteudo');
-        const banner = allProducts.find(p => p.id === l.banner);
         const ordenados = [...allProducts].sort((a, b) => (a.order || 0) - (b.order || 0));
         const da = (cats) => ordenados.filter(p => cats.includes(categoriaNaLoja(p)));
         const blocos = [
@@ -6604,7 +6619,7 @@ function renderFakeReviews() {
         tela.style.setProperty('--loja', l.cor);
         tela.innerHTML = `
             <div class="loja-banner">
-                ${banner ? `<img src="${getThumb(banner.img)}" alt="">` : ''}
+                <img src="${l.capa}" alt="">
                 <div class="loja-toldo"></div>
                 <button type="button" class="loja-voltar" aria-label="Voltar" onclick="changeTab('home')"><i class="fa-solid fa-arrow-left"></i></button>
             </div>
@@ -6618,6 +6633,7 @@ function renderFakeReviews() {
             </div>
             <div class="loja-secoes">${blocos.map(([titulo], i) => `<button type="button" onclick="document.getElementById('loja-secao-${i}').scrollIntoView()">${titulo}</button>`).join('')}</div>
             <div class="loja-produtos"></div>
+            <p class="loja-creditos">Fotos de capa e perfil ilustrativas: ${l.fotos}, Wikimedia Commons</p>
         `;
         const lista = tela.querySelector('.loja-produtos');
         blocos.forEach(([titulo, produtos], i) => {
