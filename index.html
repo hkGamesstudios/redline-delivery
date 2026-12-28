@@ -2208,6 +2208,28 @@
         0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
         40% { transform: scale(1); opacity: 1; }
     }
+
+    /* LOJAS: cada uma define a própria cor em --loja */
+    .lojas-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 8px; margin-bottom: 28px; }
+    .loja-item { background: none; border: none; padding: 0; cursor: pointer; text-align: center; display: flex; flex-direction: column; align-items: center; }
+    .loja-item strong { font-size: 12px; line-height: 1.15; color: #333; margin-top: 7px; }
+    .loja-item small { font-size: 11px; color: #777; margin-top: 2px; white-space: nowrap; }
+    .loja-logo { position: relative; width: 68px; height: 68px; border-radius: 50%; overflow: hidden; background: var(--loja); display: flex; align-items: flex-end; justify-content: center; box-shadow: 0 3px 8px rgba(0,0,0,0.15); flex-shrink: 0; }
+    .loja-logo i { color: white; font-size: 27px; margin-bottom: 11px; }
+    .loja-toldo { height: 24px; background: repeating-linear-gradient(90deg, var(--loja) 0 24px, white 24px 48px); -webkit-mask: linear-gradient(#000 0 0) top / 100% 12px no-repeat, radial-gradient(circle at 50% 0, #000 11.5px, transparent 12px) 0 12px / 24px 12px repeat-x; mask: linear-gradient(#000 0 0) top / 100% 12px no-repeat, radial-gradient(circle at 50% 0, #000 11.5px, transparent 12px) 0 12px / 24px 12px repeat-x; }
+    .loja-logo::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 21px; background: repeating-linear-gradient(90deg, rgba(0,0,0,0.22) 0 11.4px, white 11.4px 22.8px); }
+    #loja-screen { padding: 0 0 100px; background: #fff; }
+    .loja-banner { position: relative; height: 200px; background: var(--loja); overflow: hidden; }
+    .loja-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .loja-banner .loja-toldo { position: absolute; top: 0; left: 0; right: 0; }
+    .loja-voltar { position: absolute; top: 36px; left: 16px; width: 40px; height: 40px; border-radius: 50%; border: none; background: white; color: #333; font-size: 16px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+    .loja-topo { display: flex; gap: 14px; align-items: center; padding: 16px 20px; background: var(--loja); color: white; }
+    .loja-topo .loja-logo { width: 74px; height: 74px; border: 3px solid white; }
+    .loja-topo h2 { font-size: 24px; line-height: 1.1; font-weight: 900; }
+    .loja-topo p { font-size: 13px; line-height: 1.35; margin-top: 4px; }
+    .loja-produtos { padding: 0 20px; }
+    .loja-produtos h3 { font-size: 18px; color: #333; margin: 22px 0 12px; }
+    #loja-screen .add-btn { background: var(--loja); color: white; }
     </style>
     <script>
         if (window.location.protocol.startsWith('http')) {
@@ -2885,6 +2907,13 @@
             <i class="fa-solid fa-chevron-right" style="color: #ccc; font-size: 12px;"></i>
         </div>
 
+        <div id="lojas-secao">
+            <div class="section-title">
+                <h3>Lojas</h3>
+            </div>
+            <div class="lojas-grid" id="lojas-lista"></div>
+        </div>
+
         <div id="modal-whatsapp-choice" class="modal-overlay" style="z-index: 30000;">
             <div class="modal-content" style="text-align: center; gap: 15px; padding: 25px;">
                 <div style="background: #25d366; width: 65px; height: 60px; border-radius: 20px; display: flex; align-items: center; justify-content: center; color: white; margin: 0 auto; font-size: 32px; box-shadow: 0 8px 20px rgba(37, 211, 102, 0.2);">
@@ -3319,6 +3348,14 @@
             <h2 id="subline-total-display" style="color: var(--primary-orange); font-size: 24px;">R$ 0,00</h2>
         </div>
         <button id="btn-add-subline-cart" class="btn-next" style="padding: 10px 18px; border-radius: 10px; box-shadow: 0 4px 10px rgba(244, 107, 33, 0.3); font-size: 13px; margin-right: -8px;">Confirmar SubLine</button>
+    </div>
+</section>
+
+<section id="loja-screen" class="screen">
+    <div id="loja-conteudo"></div>
+    <div id="loja-carrinho" class="floating-cart-bar" onclick="changeTab('cart')">
+        <span style="font-weight: bold;"></span>
+        <span style="font-weight: bold;">Ver pedido <i class="fa-solid fa-chevron-right" style="font-size: 12px;"></i></span>
     </div>
 </section>
 
@@ -6447,6 +6484,7 @@ function renderFakeReviews() {
         }, { threshold: 0.1 });
 
         document.querySelectorAll('.marmita-observer-trigger, .subline-observer-trigger, .gta-observer-trigger').forEach(el => observer.observe(el));
+        renderLojas();
     }
 
     function getThumb(url) {
@@ -6496,6 +6534,88 @@ function renderFakeReviews() {
         marmitasEsgotadas = snap.val() === true;
         atualizarAvisoMarmitas();
     });
+
+    // Vitrine por loja: só reorganiza os mesmos produtos. "foto" é o produto que aparece no banner.
+    const LOJAS = [
+        { id: 'burger', nome: 'Brasa Bruta', frase: 'Hambúrguer alto, chapa quente.', cor: '#8c2f16', icone: 'fa-burger', foto: 'p14', categorias: ['Hambúrguer', 'Hambúrguer ARTESANAIS', 'Lanches'], nomes: /hamb|burg|sandu|\bbig\b/i },
+        { id: 'marmita', nome: 'Panela Cheia', frase: 'Comida de casa, bem servida.', cor: '#2f6b3a', icone: 'fa-utensils', foto: 'p51', categorias: ['Marmitas', 'Refeições Família'], nomes: /marmit|picanha|bisteca|churrasq|executiv/i },
+        { id: 'dog', nome: 'Dog Latido', frase: 'Cachorro-quente que late alto.', cor: '#c2410c', icone: 'fa-hotdog', foto: 'p_tudo_c', categorias: ['Cachorro Quente'], nomes: /\bdog|cachorro/i },
+        { id: 'sub', nome: 'Metro do Pão', frase: 'Sub montado do seu jeito.', cor: '#5b6b12', icone: 'fa-bread-slice', foto: 'p16', categorias: ['SubLine'], nomes: /\bsub/i },
+        { id: 'pizza', nome: 'Broto & Borda', frase: 'Pizza broto saindo do forno.', cor: '#b3202c', icone: 'fa-pizza-slice', foto: 'p38', categorias: ['Mini Pizzas'], nomes: /pizza/i },
+        { id: 'massa', nome: 'Garfo Enrolado', frase: 'Macarronada com muito molho.', cor: '#a35f00', icone: 'fa-wheat-awn', foto: 'p42', categorias: ['Macarronadas'], nomes: /macarr|l[aá]mem|lamen|massa/i },
+        { id: 'petisco', nome: 'Croc da Vila', frase: 'Batata, nugget e petisco crocante.', cor: '#946200', icone: 'fa-drumstick-bite', foto: 'p_batata_recheada', categorias: ['Petiscos'], nomes: /batata|nugget|coxinha|petisco/i },
+        { id: 'combo', nome: 'Bonde do Combo', frase: 'Junta a turma e pede tudo de uma vez.', cor: '#1f4e79', icone: 'fa-box-open', foto: 'p26', categorias: ['Combos'], nomes: /combo/i },
+        { id: 'bebida', nome: 'Gole Gelado', frase: 'Suco natural e refri trincando.', cor: '#0b6e78', icone: 'fa-lemon', foto: 'suco_goiaba', categorias: ['Bebidas'], nomes: /suco|refri|coca|guaran|[aá]gua/i },
+        { id: 'doce', nome: 'Colher de Pote', frase: 'Bolo de pote para fechar bem.', cor: '#a3326b', icone: 'fa-cake-candles', foto: 'bolo_brigadeiro', categorias: ['Doces', 'Bolos'], nomes: /bolo|doce|brigadeiro/i },
+        { id: 'extra', nome: 'Toque a Mais', frase: 'Aquele acompanhamento que faltava.', cor: '#4a4a4a', icone: 'fa-plus', foto: 'p55', categorias: ['Adicionais'], nomes: /./ }
+    ];
+    const LOJA_LOCAL = 'PHO - MA';
+    let lojaAtual = null;
+
+    function lojaDoProduto(p) {
+        const categoria = (p.category || '').trim();
+        const porCategoria = LOJAS.find(l => l.categorias.includes(categoria));
+        // oferta relâmpago sem categoria (ou em Adicionais) é encaixada pelo nome
+        if (porCategoria && !(p.isFlashDeal && porCategoria.id === 'extra')) return porCategoria;
+        if (/sandu/i.test(p.weight || '')) return LOJAS[0];
+        // a ordem importa: "Marmitex de ... Batata frita" é marmita, "2 Hamburguer 2 Sucos" é hambúrguer
+        return LOJAS.find(l => l.nomes.test(p.name));
+    }
+
+    const logoLoja = (l) => `<span class="loja-logo" style="--loja: ${l.cor};"><i class="fa-solid ${l.icone}"></i></span>`;
+
+    function renderLojas() {
+        const comProdutos = LOJAS.filter(l => allProducts.some(p => lojaDoProduto(p) === l));
+        document.getElementById('lojas-lista').innerHTML = comProdutos.map(l => `
+            <button type="button" class="loja-item" onclick="abrirLoja('${l.id}')">
+                ${logoLoja(l)}
+                <strong>${l.nome}</strong>
+                <small><i class="fa-solid fa-location-dot"></i> ${LOJA_LOCAL}</small>
+            </button>
+        `).join('');
+        if (lojaAtual) renderLoja();
+    }
+
+    function renderLoja() {
+        const l = lojaAtual;
+        const tela = document.getElementById('loja-conteudo');
+        const itens = allProducts.filter(p => lojaDoProduto(p) === l).sort((a, b) => (a.order || 0) - (b.order || 0));
+        const foto = allProducts.find(p => p.id === l.foto) || itens[0];
+        tela.style.setProperty('--loja', l.cor);
+        tela.innerHTML = `
+            <div class="loja-banner">
+                ${foto ? `<img src="${getThumb(foto.img)}" alt="">` : ''}
+                <div class="loja-toldo"></div>
+                <button type="button" class="loja-voltar" aria-label="Voltar" onclick="changeTab('home')"><i class="fa-solid fa-arrow-left"></i></button>
+            </div>
+            <div class="loja-topo">
+                ${logoLoja(l)}
+                <div>
+                    <h2>${l.nome}</h2>
+                    <p>${l.frase}</p>
+                    <p><i class="fa-solid fa-location-dot"></i> ${LOJA_LOCAL}</p>
+                </div>
+            </div>
+            <div class="loja-produtos"></div>
+        `;
+        const lista = tela.querySelector('.loja-produtos');
+        [['Ofertas relâmpago', itens.filter(p => p.isFlashDeal)], ['Cardápio', itens.filter(p => !p.isFlashDeal)]].forEach(([titulo, produtos]) => {
+            if (produtos.length === 0) return;
+            const h3 = document.createElement('h3');
+            h3.innerText = titulo;
+            const grade = document.createElement('div');
+            grade.className = 'product-grid';
+            produtos.forEach(p => grade.appendChild(createProductCard(p)));
+            lista.append(h3, grade);
+        });
+    }
+
+    window.abrirLoja = function(id) {
+        lojaAtual = LOJAS.find(l => l.id === id);
+        renderLoja();
+        changeTab('loja');
+        document.getElementById('loja-screen').scrollTo(0, 0);
+    };
 
     function createProductCard(p) {
         const card = document.createElement('div');
@@ -6947,6 +7067,11 @@ function renderFakeReviews() {
         const floatTotal = document.getElementById('float-total');
         const isHome = document.getElementById('home-screen').classList.contains('active');
         
+        const barraLoja = document.getElementById('loja-carrinho');
+        const qtdLoja = cart.reduce((acc, curr) => acc + curr.qty, 0);
+        barraLoja.style.display = qtdLoja > 0 ? 'flex' : 'none';
+        barraLoja.firstElementChild.innerText = `${qtdLoja} ${qtdLoja === 1 ? 'item' : 'itens'} • R$ ${cart.reduce((acc, curr) => acc + (curr.price * curr.qty), 0).toFixed(2).replace('.', ',')}`;
+
         if (cart.length > 0 && isHome) {
             let total = cart.reduce((acc, curr) => acc + (curr.price * curr.qty), 0);
             let qty = cart.reduce((acc, curr) => acc + curr.qty, 0);
@@ -8470,7 +8595,7 @@ document.getElementById('confirm-sticker').onclick = () => {
             </div>
         `;
     }
-document.getElementById('btn-back-details').onclick = () => changeTab('home');
+document.getElementById('btn-back-details').onclick = () => changeTab(lojaAtual ? 'loja' : 'home');
 document.getElementById('back-home').onclick = () => changeTab('home');
 
 document.getElementById('btn-add-to-active').onclick = function() {
@@ -9386,7 +9511,11 @@ window.changeTab = function(tab) {
             }
             const floatingCart = document.getElementById('floating-cart');
             if(floatingCart) floatingCart.style.display = 'none';
+        } else if(tab === 'loja') {
+            document.getElementById('loja-screen').classList.add('active');
+            updateFloatingCart();
         } else if(tab === 'home') {
+        lojaAtual = null;
         document.getElementById('home-screen').classList.add('active');
         document.getElementById('nav-home').classList.add('active');
         updateFloatingCart();
