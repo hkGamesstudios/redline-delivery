@@ -2210,14 +2210,14 @@
     }
 
     /* LOJAS: cada uma define a própria cor em --loja */
-    .lojas-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 8px; margin-bottom: 28px; }
+    .lojas-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
     .loja-item { background: none; border: none; padding: 0; cursor: pointer; text-align: center; display: flex; flex-direction: column; align-items: center; }
-    .loja-item strong { font-size: 12px; line-height: 1.15; color: #333; margin-top: 7px; }
-    .loja-item small { font-size: 11px; color: #777; margin-top: 2px; white-space: nowrap; }
-    .loja-logo { position: relative; width: 68px; height: 68px; border-radius: 50%; overflow: hidden; background: var(--loja); display: flex; align-items: flex-end; justify-content: center; box-shadow: 0 3px 8px rgba(0,0,0,0.15); flex-shrink: 0; }
-    .loja-logo i { color: white; font-size: 27px; margin-bottom: 11px; }
+    .loja-item strong { font-size: 12px; line-height: 1.15; color: #333; margin-top: 7px; min-height: 28px; }
+    .loja-item small { font-size: 10.5px; color: #666; margin-top: 2px; white-space: nowrap; }
+    .loja-foto { width: 62px; height: 62px; border-radius: 50%; object-fit: cover; border: 3px solid var(--loja); background: var(--loja); flex-shrink: 0; }
+    .lojas-parceiros { display: flex; align-items: center; gap: 10px; margin: 16px 0 28px; padding-top: 14px; border-top: 1px solid #e3e3e3; font-size: 13px; color: #444; }
+    .lojas-parceiros i { color: #ea1d2c; font-size: 18px; }
     .loja-toldo { height: 24px; background: repeating-linear-gradient(90deg, var(--loja) 0 24px, white 24px 48px); -webkit-mask: linear-gradient(#000 0 0) top / 100% 12px no-repeat, radial-gradient(circle at 50% 0, #000 11.5px, transparent 12px) 0 11px / 24px 12px repeat-x; mask: linear-gradient(#000 0 0) top / 100% 12px no-repeat, radial-gradient(circle at 50% 0, #000 11.5px, transparent 12px) 0 11px / 24px 12px repeat-x; }
-    .loja-logo::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 21px; background: repeating-linear-gradient(90deg, rgba(0,0,0,0.22) 0 11.4px, white 11.4px 22.8px); }
     #onboarding { display: none !important; }
     #loja-screen { padding: 0 0 100px; background: #fff; }
     .loja-banner { position: relative; height: 200px; background: var(--loja); overflow: hidden; }
@@ -2225,11 +2225,14 @@
     .loja-banner .loja-toldo { position: absolute; top: 0; left: 0; right: 0; }
     .loja-voltar { position: absolute; top: 36px; left: 16px; width: 40px; height: 40px; border-radius: 50%; border: none; background: white; color: #333; font-size: 16px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
     .loja-topo { display: flex; gap: 14px; align-items: center; padding: 16px 20px; background: var(--loja); color: white; }
-    .loja-topo .loja-logo { width: 74px; height: 74px; border: 3px solid white; }
+    .loja-topo .loja-foto { width: 74px; height: 74px; border-color: white; }
     .loja-topo h2 { font-size: 24px; line-height: 1.1; font-weight: 900; }
     .loja-topo p { font-size: 13px; line-height: 1.35; margin-top: 4px; }
     .loja-produtos { padding: 0 20px; }
     .loja-produtos h3 { font-size: 18px; color: #333; margin: 22px 0 12px; }
+    .loja-secoes { position: sticky; top: 0; z-index: 5; display: flex; gap: 20px; overflow-x: auto; background: white; padding: 0 20px; border-bottom: 1px solid #e3e3e3; }
+    .loja-secoes button { background: none; border: none; padding: 14px 0; font-size: 13px; font-weight: 700; color: var(--loja); white-space: nowrap; cursor: pointer; }
+    .loja-produtos h3 { scroll-margin-top: 58px; }
     #loja-screen .add-btn { background: var(--loja); color: white; }
     </style>
     <script>
@@ -2913,6 +2916,7 @@
                 <h3>Lojas</h3>
             </div>
             <div class="lojas-grid" id="lojas-lista"></div>
+            <p class="lojas-parceiros"><i class="fa-solid fa-motorcycle"></i> <span><strong>Parceiros RedLine:</strong> entregas em toda PHO - MA</span></p>
         </div>
 
         <div id="modal-whatsapp-choice" class="modal-overlay" style="z-index: 30000;">
@@ -6538,40 +6542,46 @@ function renderFakeReviews() {
         atualizarAvisoMarmitas();
     });
 
-    // Vitrine por loja: só reorganiza os mesmos produtos. "foto" é o produto que aparece no banner.
+    // Vitrine por loja: só reorganiza os mesmos produtos. "banner" é o id do produto que aparece na foto grande.
+    // secoes: [título, categorias]. Sobremesas e bebidas entram no fim de todas.
     const LOJAS = [
-        { id: 'burger', nome: 'Brasa Bruta', frase: 'Hambúrguer alto, chapa quente.', cor: '#8c2f16', icone: 'fa-burger', foto: 'p14', categorias: ['Hambúrguer', 'Hambúrguer ARTESANAIS', 'Lanches'], nomes: /hamb|burg|sandu|\bbig\b/i },
-        { id: 'marmita', nome: 'Panela Cheia', frase: 'Comida de casa, bem servida.', cor: '#2f6b3a', icone: 'fa-bell-concierge', foto: 'p51', categorias: ['Marmitas', 'Refeições Família'], nomes: /marmit|picanha|bisteca|churrasq|executiv/i },
-        { id: 'dog', nome: 'Dog Latido', frase: 'Cachorro-quente que late alto.', cor: '#c2410c', icone: 'fa-hotdog', foto: 'p_tudo_c', categorias: ['Cachorro Quente'], nomes: /\bdog|cachorro/i },
-        { id: 'sub', nome: 'Metro do Pão', frase: 'Sub montado do seu jeito.', cor: '#5b6b12', icone: 'fa-bread-slice', foto: 'p16', categorias: ['SubLine'], nomes: /\bsub/i },
-        { id: 'pizza', nome: 'Broto & Borda', frase: 'Pizza broto saindo do forno.', cor: '#b3202c', icone: 'fa-pizza-slice', foto: 'p38', categorias: ['Mini Pizzas'], nomes: /pizza/i },
-        { id: 'massa', nome: 'Garfo Enrolado', frase: 'Macarronada com muito molho.', cor: '#a35f00', icone: 'fa-utensils', foto: 'p42', categorias: ['Macarronadas'], nomes: /macarr|l[aá]mem|lamen|massa/i },
-        { id: 'petisco', nome: 'Croc da Vila', frase: 'Batata, nugget e petisco crocante.', cor: '#946200', icone: 'fa-drumstick-bite', foto: 'p_batata_recheada', categorias: ['Petiscos'], nomes: /batata|nugget|coxinha|petisco/i },
-        { id: 'combo', nome: 'Bonde do Combo', frase: 'Junta a turma e pede tudo de uma vez.', cor: '#1f4e79', icone: 'fa-box-open', foto: 'p26', categorias: ['Combos'], nomes: /combo/i },
-        { id: 'bebida', nome: 'Gole Gelado', frase: 'Suco natural e refri trincando.', cor: '#0b6e78', icone: 'fa-lemon', foto: 'suco_goiaba', categorias: ['Bebidas'], nomes: /suco|refri|coca|guaran|[aá]gua/i },
-        { id: 'doce', nome: 'Colher de Pote', frase: 'Bolo de pote para fechar bem.', cor: '#a3326b', icone: 'fa-cake-candles', foto: 'bolo_brigadeiro', categorias: ['Doces', 'Bolos'], nomes: /bolo|doce|brigadeiro/i },
-        { id: 'extra', nome: 'Toque a Mais', frase: 'Aquele acompanhamento que faltava.', cor: '#4a4a4a', icone: 'fa-plus', foto: 'p55', categorias: ['Adicionais'], nomes: /./ }
+        { id: 'burger', nome: 'Brasa Bruta', frase: 'Hambúrguer alto, chapa quente.', cor: '#8c2f16', banner: 'p14', perfil: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=200&h=200&fit=crop&q=80',
+          secoes: [['Hambúrgueres', ['Hambúrguer', 'Hambúrguer ARTESANAIS', 'Lanches']], ['Combos', ['Combos']], ['Batatas e petiscos', ['Petiscos']]] },
+        { id: 'marmita', nome: 'Panela Cheia', frase: 'Comida de casa, bem servida.', cor: '#2f6b3a', banner: 'p51', perfil: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=200&h=200&fit=crop&q=80',
+          secoes: [['Marmitas', ['Marmitas', 'Refeições Família']], ['Acompanhamentos', ['Adicionais']]] },
+        { id: 'dog', nome: 'Dog Latido', frase: 'Cachorro-quente que late alto.', cor: '#c2410c', banner: 'p_tudo_c', perfil: 'https://images.unsplash.com/photo-1619740455993-9e612b1af08a?w=200&h=200&fit=crop&q=80',
+          secoes: [['Cachorros-quentes', ['Cachorro Quente']], ['Batatas e petiscos', ['Petiscos']]] },
+        { id: 'sub', nome: 'Metro do Pão', frase: 'Sub montado do seu jeito.', cor: '#5b6b12', banner: 'p16', perfil: 'https://images.unsplash.com/photo-1509722747041-616f39b57569?w=200&h=200&fit=crop&q=80',
+          secoes: [['Sublines', ['SubLine']], ['Batatas e petiscos', ['Petiscos']]] },
+        { id: 'pizza', nome: 'Broto & Borda', frase: 'Pizza broto e macarronada com muito molho.', cor: '#b3202c', banner: 'p38', perfil: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=200&h=200&fit=crop&q=80',
+          secoes: [['Pizzas broto', ['Mini Pizzas']], ['Macarronadas', ['Macarronadas']]] }
     ];
+    const SECOES_DE_TODAS = [['Sobremesas', ['Doces', 'Bolos']], ['Bebidas', ['Bebidas']]];
     const LOJA_LOCAL = 'PHO - MA';
     let lojaAtual = null;
 
-    function lojaDoProduto(p) {
+    // Oferta relâmpago pode vir sem categoria ou em "Adicionais"; aí vale o nome. A ordem importa:
+    // "Marmitex ... Batata frita" é marmita e "2 Hamburguer 2 Sucos" é hambúrguer.
+    const CATEGORIA_PELO_NOME = [
+        [/marmit|picanha|bisteca|churrasq|executiv/i, 'Marmitas'], [/dog|cachorro/i, 'Cachorro Quente'], [/sub/i, 'SubLine'],
+        [/pizza/i, 'Mini Pizzas'], [/macarr|l[aá]me[mn]/i, 'Macarronadas'], [/hamb|burg|sandu|big/i, 'Hambúrguer'],
+        [/combo/i, 'Combos'], [/batata|nugget|coxinha/i, 'Petiscos'], [/suco|refri|coca|guaran|[aá]gua/i, 'Bebidas'], [/bolo|doce/i, 'Doces']
+    ];
+
+    function categoriaNaLoja(p) {
         const categoria = (p.category || '').trim();
-        const porCategoria = LOJAS.find(l => l.categorias.includes(categoria));
-        // oferta relâmpago sem categoria (ou em Adicionais) é encaixada pelo nome
-        if (porCategoria && !(p.isFlashDeal && porCategoria.id === 'extra')) return porCategoria;
-        if (/sandu/i.test(p.weight || '')) return LOJAS[0];
-        // a ordem importa: "Marmitex de ... Batata frita" é marmita, "2 Hamburguer 2 Sucos" é hambúrguer
-        return LOJAS.find(l => l.nomes.test(p.name));
+        const conhecida = [...LOJAS.flatMap(l => l.secoes), ...SECOES_DE_TODAS].some(([, cats]) => cats.includes(categoria));
+        if (conhecida && !(p.isFlashDeal && categoria === 'Adicionais')) return categoria;
+        if (/sandu/i.test(p.weight || '')) return 'Hambúrguer';
+        return CATEGORIA_PELO_NOME.find(([nome]) => nome.test(p.name))?.[1] || 'Adicionais';
     }
 
-    const logoLoja = (l) => `<span class="loja-logo" style="--loja: ${l.cor};"><i class="fa-solid ${l.icone}"></i></span>`;
+    const fotoLoja = (l) => `<img class="loja-foto" style="--loja: ${l.cor};" src="${l.perfil}" alt="">`;
 
     function renderLojas() {
-        const comProdutos = LOJAS.filter(l => allProducts.some(p => lojaDoProduto(p) === l));
-        document.getElementById('lojas-lista').innerHTML = comProdutos.map(l => `
+        document.getElementById('lojas-lista').innerHTML = LOJAS.map(l => `
             <button type="button" class="loja-item" onclick="abrirLoja('${l.id}')">
-                ${logoLoja(l)}
+                ${fotoLoja(l)}
                 <strong>${l.nome}</strong>
                 <small><i class="fa-solid fa-location-dot"></i> ${LOJA_LOCAL}</small>
             </button>
@@ -6582,29 +6592,37 @@ function renderFakeReviews() {
     function renderLoja() {
         const l = lojaAtual;
         const tela = document.getElementById('loja-conteudo');
-        const itens = allProducts.filter(p => lojaDoProduto(p) === l).sort((a, b) => (a.order || 0) - (b.order || 0));
-        const foto = allProducts.find(p => p.id === l.foto) || itens[0];
+        const banner = allProducts.find(p => p.id === l.banner);
+        const ordenados = [...allProducts].sort((a, b) => (a.order || 0) - (b.order || 0));
+        const da = (cats) => ordenados.filter(p => cats.includes(categoriaNaLoja(p)));
+        const blocos = [
+            ['Ofertas relâmpago', da(l.secoes.flatMap(([, cats]) => cats)).filter(p => p.isFlashDeal)],
+            ...l.secoes.map(([titulo, cats]) => [titulo, da(cats).filter(p => !p.isFlashDeal)]),
+            ...SECOES_DE_TODAS.map(([titulo, cats]) => [titulo, da(cats)])
+        ].filter(([, produtos]) => produtos.length > 0);
+
         tela.style.setProperty('--loja', l.cor);
         tela.innerHTML = `
             <div class="loja-banner">
-                ${foto ? `<img src="${getThumb(foto.img)}" alt="">` : ''}
+                ${banner ? `<img src="${getThumb(banner.img)}" alt="">` : ''}
                 <div class="loja-toldo"></div>
                 <button type="button" class="loja-voltar" aria-label="Voltar" onclick="changeTab('home')"><i class="fa-solid fa-arrow-left"></i></button>
             </div>
             <div class="loja-topo">
-                ${logoLoja(l)}
+                ${fotoLoja(l)}
                 <div>
                     <h2>${l.nome}</h2>
                     <p>${l.frase}</p>
                     <p><i class="fa-solid fa-location-dot"></i> ${LOJA_LOCAL}</p>
                 </div>
             </div>
+            <div class="loja-secoes">${blocos.map(([titulo], i) => `<button type="button" onclick="document.getElementById('loja-secao-${i}').scrollIntoView()">${titulo}</button>`).join('')}</div>
             <div class="loja-produtos"></div>
         `;
         const lista = tela.querySelector('.loja-produtos');
-        [['Ofertas relâmpago', itens.filter(p => p.isFlashDeal)], ['Cardápio', itens.filter(p => !p.isFlashDeal)]].forEach(([titulo, produtos]) => {
-            if (produtos.length === 0) return;
+        blocos.forEach(([titulo, produtos], i) => {
             const h3 = document.createElement('h3');
+            h3.id = `loja-secao-${i}`;
             h3.innerText = titulo;
             const grade = document.createElement('div');
             grade.className = 'product-grid';
