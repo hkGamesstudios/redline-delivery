@@ -1,0 +1,28 @@
+name: Publicar no site
+on:
+  push:
+    branches: [main]
+    paths: [index.html]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: publicar
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir se o arquivo esta inteiro
+        run: |
+          test "$(wc -c < index.html)" -gt 100000
+          tail -c 200 index.html | grep -q '</html>'
+      - name: Enviar para a HostGator
+        env:
+          FTP_USER: deploy@redlinedelivery.com.br
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        # envia com outro nome e so depois renomeia, para o site nunca ficar pela metade
+        run: |
+          curl -sS --fail --ssl-reqd --retry 3 -u "$FTP_USER:$FTP_PASSWORD" \
+            -T index.html -Q '-RNFR index.html.novo' -Q '-RNTO index.html' \
+            ftp://br980.hostgator.com.br/index.html.novo
