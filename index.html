@@ -2998,6 +2998,14 @@
             <div id="flash-deals-list"></div>
         </div>
 
+        <div id="aviso-marmitas" style="display: none; align-items: center; gap: 12px; background: #fff5f0; border-left: 4px solid #ea1d2c; border-radius: 10px; padding: 13px 14px; margin-bottom: 18px;">
+            <i class="fa-solid fa-clock" style="color: #ea1d2c; font-size: 20px;"></i>
+            <div>
+                <p style="font-size: 14px; font-weight: 800; color: #333;">Marmitas só a partir das 18:00</p>
+                <p style="font-size: 12px; color: #666; margin-top: 2px;">Antes desse horário elas não podem ser pedidas.</p>
+            </div>
+        </div>
+
         <div class="section-title">
             <h3>Populares</h3>
             <span style="color: var(--text-gray); font-size: 12px;">Ver todos ></span>
@@ -4906,6 +4914,7 @@ function init() {
 
     setInterval(() => {
         if(storeSettings) updateStoreStatusUI();
+        atualizarAvisoMarmitas();
     }, 2000);
 
 
@@ -6444,10 +6453,28 @@ function renderFakeReviews() {
     return url;
 }
 
+    const AVISO_MARMITA = "As marmitas só ficam disponíveis a partir das 18:00.";
+
+    function marmitaForaDoHorario(item) {
+        const hora = Number(new Date().toLocaleTimeString('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit' }));
+        // itens de "Recomprar" podem vir sem categoria
+        const categoria = item.category || allProducts.find(p => p.name === item.name)?.category || '';
+        return hora < 18 && categoria.trim() === 'Marmitas';
+    }
+
+    function atualizarAvisoMarmitas() {
+        const aviso = document.getElementById('aviso-marmitas');
+        const display = marmitaForaDoHorario({ category: 'Marmitas' }) ? 'flex' : 'none';
+        if (aviso.style.display === display) return;
+        aviso.style.display = display;
+        renderProducts();
+    }
+
     function createProductCard(p) {
         const card = document.createElement('div');
         const isStoreOpen = updateStoreStatusUI() === 'aberto';
         const effectiveSoldOut = isStoreOpen ? p.isSoldOut : false;
+        const antesDaHora = !effectiveSoldOut && marmitaForaDoHorario(p);
         
         let cardClass = effectiveSoldOut ? 'product-card esgotado' : 'product-card';
         card.className = cardClass;
@@ -6478,6 +6505,7 @@ function renderFakeReviews() {
             <div style="position: relative;">
                 <img src="${getThumb(p.img)}" alt="${p.name}" class="product-img-click" loading="lazy">
                 <div style="position: absolute; top: 8px; left: 8px; display: flex; flex-direction: column; gap: 4px;">
+                    ${antesDaHora ? `<div style="background: #333; color: white; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 900; text-transform: uppercase;"><i class="fa-solid fa-clock"></i> A partir das 18:00</div>` : ''}
                     ${p.isValentines && !effectiveSoldOut ? `<div style="background: #ea1d2c; color: white; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 900; text-transform: uppercase;">💖 dia dos namorados</div>` : ''}
                     ${p.isFestival && !effectiveSoldOut ? `<div style="background: #27ae60; color: white; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 900; text-transform: uppercase;">🍛 FESTIVAL DE MARMITAS</div>` : ''}
                     ${p.isMegaPromo && !effectiveSoldOut ? `<div style="background: #f46b21; color: white; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 900; text-transform: uppercase;">🔥 MEGA PROMO</div>` : ''}
@@ -6496,7 +6524,7 @@ function renderFakeReviews() {
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-top: auto;">
                     ${priceHTML}
                     ${effectiveSoldOut ? '' : 
-                      (p.isCustomSub ? `<button class="add-btn" style="width: auto; padding: 0 10px; font-size: 11px; font-weight: 800;">MONTAR</button>` : `<button class="add-btn" data-id="${p.id}"><i class="fa-solid fa-plus"></i></button>`)
+                      (p.isCustomSub ? `<button class="add-btn" style="width: auto; padding: 0 10px; font-size: 11px; font-weight: 800;">MONTAR</button>` : `<button class="add-btn" data-id="${p.id}"${antesDaHora ? ' style="background: #bbb;"' : ''}><i class="fa-solid fa-plus"></i></button>`)
                     }
                 </div>
             </div>
@@ -6732,6 +6760,11 @@ function renderFakeReviews() {
 
         if (item.isSoldOut) {
             alert("Desculpe, este produto está esgotado no momento!");
+            return;
+        }
+
+        if (marmitaForaDoHorario(item)) {
+            alert(AVISO_MARMITA);
             return;
         }
 
@@ -8420,6 +8453,11 @@ document.getElementById('btn-add-to-active').onclick = function() {
         return;
     }
 
+    if (cart.some(marmitaForaDoHorario)) {
+        alert(`${AVISO_MARMITA} Tire a marmita do pedido para continuar.`);
+        return;
+    }
+
     const loader = document.getElementById('order-processing-loader');
     loader.style.display = 'flex';
 
@@ -8945,6 +8983,12 @@ document.getElementById('btn-add-to-active').onclick = function() {
             return;
         }
         if(cart.length === 0) return showToast("Carrinho vazio!");
+        if (cart.some(marmitaForaDoHorario)) {
+            errorMsg.style.display = 'block';
+            errorMsg.innerText = `${AVISO_MARMITA} Tire a marmita do pedido para continuar.`;
+            return;
+        }
+        errorMsg.style.display = 'none';
         processFinalOrder();
     };
 
@@ -10330,12 +10374,16 @@ async function processWithSmartAI(userText) {
 
     removeChatTypingIndicator();
 
+    let marmitaBarrada = false;
+
     // Aplica alterações no carrinho decididas pela IA
     if (aiOutput.cartActions && Array.isArray(aiOutput.cartActions)) {
         aiOutput.cartActions.forEach(act => {
             const prod = allProducts.find(p => p.id === act.productId) || findBestProductMatch(act.productId);
             if (prod) {
-                if (act.action === 'add') {
+                if (act.action === 'add' && marmitaForaDoHorario(prod)) {
+                    marmitaBarrada = true;
+                } else if (act.action === 'add') {
                     const existing = chatState.cartItems.find(c => c.product.id === prod.id);
                     if (existing) {
                         existing.qty += (act.qty || 1);
@@ -10369,7 +10417,7 @@ async function processWithSmartAI(userText) {
     recalculateChatTotals();
 
     // Se a IA detectou confirmação para fechar o pedido
-    if (aiOutput.confirmed && chatState.cartItems.length > 0) {
+    if (aiOutput.confirmed && !marmitaBarrada && chatState.cartItems.length > 0) {
         if (!chatState.rua && chatState.deliveryType === 'delivery') {
             botReply(`Perfeito! Só preciso do seu <strong>endereço de entrega</strong> (rua, número e bairro) para finalizar:`, [], 300);
             return;
@@ -10398,6 +10446,8 @@ async function processWithSmartAI(userText) {
             finalBotMsg = `Como posso te ajudar com o seu pedido hoje? Pode me dizer o que deseja!`;
         }
     }
+
+    if (marmitaBarrada) finalBotMsg = `🕕 ${AVISO_MARMITA} Por isso não coloquei a marmita no pedido.` + (chatState.cartItems.length > 0 ? ' Quer fechar com os outros itens?' : ' Quer escolher outra coisa do cardápio?');
 
     // Adiciona chips contextuais inteligentes
     let chips = aiOutput.quickChips && aiOutput.quickChips.length > 0 
