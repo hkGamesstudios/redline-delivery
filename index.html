@@ -2209,6 +2209,8 @@
         40% { transform: scale(1); opacity: 1; }
     }
 
+    .pix-automatico .pix-manual { display: none !important; }
+
     /* LOJAS: cada uma define a própria cor em --loja */
     .lojas-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
     .loja-item { background: none; border: none; padding: 0; cursor: pointer; text-align: center; display: flex; flex-direction: column; align-items: center; }
@@ -3581,7 +3583,20 @@
                     
                 </div>
 
-                <div style="background: #f9f9f9; border-radius: 20px; padding: 20px; border: 1px solid #eee; margin-bottom: 25px;">
+                <div id="pix-auto" style="display: none; text-align: center; margin-bottom: 25px;">
+                    <div id="pix-auto-pagar">
+                        <img id="pix-auto-qr" alt="QR Code do Pix" style="width: 220px; height: 220px;">
+                        <button onclick="copiarPixAutomatico()" style="width: 100%; background: #333; color: white; border: none; padding: 16px; border-radius: 12px; font-weight: 800; font-size: 14px; cursor: pointer; margin-top: 12px;">Copiar código Pix</button>
+                        <p style="font-size: 13px; color: #555; margin-top: 14px; line-height: 1.4;">Pague no app do seu banco. A confirmação aparece aqui sozinha, sem precisar mandar comprovante.</p>
+                    </div>
+                    <div id="pix-auto-pago" style="display: none; background: #eafaf0; color: #1b7a43; padding: 22px; border-radius: 12px;">
+                        <i class="fa-solid fa-circle-check" style="font-size: 34px;"></i>
+                        <p style="font-size: 18px; font-weight: 900; margin-top: 8px;">Pagamento confirmado</p>
+                        <p style="font-size: 13px; margin-top: 4px;">Recebemos seu Pix. Seu pedido já vai para a cozinha.</p>
+                    </div>
+                </div>
+
+                <div class="pix-manual" style="background: #f9f9f9; border-radius: 20px; padding: 20px; border: 1px solid #eee; margin-bottom: 25px;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 15px; border-bottom: 1px dashed #ddd; padding-bottom: 15px;">
                         <div style="width: 40px; height: 40px; background: #32bcad; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px;">
                             <i class="fa-solid fa-pix"></i>
@@ -3610,17 +3625,17 @@
                     </div>
                 </div>
 
-                <div style="background: #fff8f0; border: 1px solid #ffe0b2; padding: 15px; border-radius: 15px; margin-bottom: 25px; display: flex; align-items: center; gap: 12px;">
+                <div class="pix-manual" style="background: #fff8f0; border: 1px solid #ffe0b2; padding: 15px; border-radius: 15px; margin-bottom: 25px; display: flex; align-items: center; gap: 12px;">
                     <i class="fa-brands fa-whatsapp" style="font-size: 24px; color: #25d366;"></i>
                     <p style="font-size: 12px; color: #666; font-weight: 500; line-height: 1.4;">
                         Após o pagamento, clique no botão abaixo para <strong style="color: #333;">enviar o comprovante</strong> e liberar seu pedido.
                     </p>
                 </div>
 
-                <button onclick="window.open('https://wa.me/559881701238?text=' + encodeURIComponent('Olá RedLine! Acabei de realizar meu pedido e estou enviando o comprovante do PIX.'), '_blank')" style="width: 100%; background: #25d366; color: white; border: none; padding: 18px; border-radius: 15px; font-weight: 900; font-size: 14px; cursor: pointer; box-shadow: 0 8px 20px rgba(37, 211, 102, 0.2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                <button class="pix-manual" onclick="window.open('https://wa.me/559881701238?text=' + encodeURIComponent('Olá RedLine! Acabei de realizar meu pedido e estou enviando o comprovante do PIX.'), '_blank')" style="width: 100%; background: #25d366; color: white; border: none; padding: 18px; border-radius: 15px; font-weight: 900; font-size: 14px; cursor: pointer; box-shadow: 0 8px 20px rgba(37, 211, 102, 0.2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 10px;">
                     <i class="fa-brands fa-whatsapp" style="font-size: 20px;"></i> Enviar Comprovante
                 </button>
-                <button onclick="localStorage.removeItem('pendingPaymentTotal'); changeTab('home');" style="width: 100%; background: #2ecc71; color: white; border: none; padding: 18px; border-radius: 15px; font-weight: 900; font-size: 14px; cursor: pointer; box-shadow: 0 8px 20px rgba(46, 204, 113, 0.2); text-transform: uppercase; letter-spacing: 1px;">
+                <button class="pix-manual" onclick="localStorage.removeItem('pendingPaymentTotal'); changeTab('home');" style="width: 100%; background: #2ecc71; color: white; border: none; padding: 18px; border-radius: 15px; font-weight: 900; font-size: 14px; cursor: pointer; box-shadow: 0 8px 20px rgba(46, 204, 113, 0.2); text-transform: uppercase; letter-spacing: 1px;">
                     Confirmar Pagamento
                 </button>
                 <p onclick="localStorage.removeItem('pendingPaymentTotal'); changeTab('home');" style="text-align: center; margin-top: 15px; font-size: 12px; color: #bbb; font-weight: 700; cursor: pointer; text-transform: uppercase;">Voltar ao início</p>
@@ -4879,6 +4894,7 @@ function init() {
                 if (activeOrder.status === 'pendente' && !hasCheckedInitialOrder && activeOrder.paymentMethod === 'pix') {
                     document.getElementById('pay-total-val').innerText = 'R$ ' + activeOrder.total.toFixed(2).replace('.', ',');
                     changeTab('payment');
+                    mostrarPix(orderKey);
                 }
                 
                 let statusMsg = "Aguardando confirmação";
@@ -8689,6 +8705,7 @@ document.getElementById('btn-add-to-active').onclick = function() {
             if (paymentMethod === 'pix') {
                 document.getElementById('pay-total-val').innerText = 'R$ ' + finalTotal.toFixed(2).replace('.', ',');
                 changeTab('payment');
+                mostrarPix(newOrderRef.key);
             } else {
                 const msg = `Olá RedLine! Fiz uma ADIÇÃO ao meu pedido que está em andamento.`;
                 window.location.href = `https://wa.me/559881701238?text=${encodeURIComponent(msg)}`;
@@ -9037,6 +9054,42 @@ document.getElementById('btn-add-to-active').onclick = function() {
         document.getElementById('btn-save-prod').innerText = "Salvar Produto";
     }
 
+    let pixTimer = null;
+    let pixCodigo = '';
+
+    // Troca a chave manual pelo QR Code. Se o Pix automático estiver fora do ar, a tela antiga continua valendo.
+    async function mostrarPix(pedido) {
+        const tela = document.getElementById('payment-screen');
+        clearInterval(pixTimer);
+        tela.classList.remove('pix-automatico');
+        document.getElementById('pix-auto').style.display = 'none';
+        const url = `https://redlinedelivery.com.br/pix.php?pedido=${pedido}`;
+        try {
+            const resposta = await fetch(url, { method: 'POST' });
+            if (!resposta.ok) return false;
+            const pix = await resposta.json();
+            pixCodigo = pix.codigo;
+            document.getElementById('pix-auto-qr').src = `data:image/png;base64,${pix.imagem}`;
+            document.getElementById('pix-auto-pagar').style.display = 'block';
+            document.getElementById('pix-auto-pago').style.display = 'none';
+            document.getElementById('pix-auto').style.display = 'block';
+            tela.classList.add('pix-automatico');
+            pixTimer = setInterval(async () => {
+                if (!tela.classList.contains('active')) return;
+                const { pago } = await fetch(url).then(r => r.json()).catch(() => ({}));
+                if (!(pago >= pix.total)) return;
+                clearInterval(pixTimer);
+                document.getElementById('pix-auto-pagar').style.display = 'none';
+                document.getElementById('pix-auto-pago').style.display = 'block';
+            }, 5000);
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    window.copiarPixAutomatico = () => navigator.clipboard.writeText(pixCodigo).then(() => showToast('Código Pix copiado!'));
+
     window.copyPix = function() {
         const key = document.getElementById('pix-key').innerText;
         navigator.clipboard.writeText(key).then(() => {
@@ -9157,6 +9210,7 @@ document.getElementById('btn-add-to-active').onclick = function() {
                 
                 cart = []; saveCart();
                 changeTab('payment');
+                mostrarPix(newOrderRef.key);
             } else {
                 const msg = `   *REDLINE DELIVERY*\n==========================\n*NOVO PEDIDO PELO APP*\n\n*FORMA DE PAGTO:* ${payMethodsMap[paymentMethod]}\n*VALOR TOTAL:* R$ ${currentFinalTotal.toFixed(2).replace('.',',')}\n\n*ITENS:*\n${itemsListClean}\n==========================`;
                 cart = []; saveCart();
@@ -9327,6 +9381,7 @@ document.getElementById('btn-add-to-active').onclick = function() {
                 
                 cart = []; saveCart();
                 changeTab('payment');
+                mostrarPix(newOrderRef.key);
             } else {
                 const msg = `   *REDLINE DELIVERY*\n==========================\n${isSchedule ? `*PEDIDO AGENDADO PARA ${schedTime}*\n` : '*NOVO PEDIDO PELO APP*\n'}\n*FORMA DE PAGTO:* ${payMethodsMap[paymentMethod]}\n*VALOR TOTAL:* R$ ${currentFinalTotal.toFixed(2).replace('.',',')}\n\n*ITENS:*\n${itemsListClean}\n==========================`;
                 cart = []; saveCart();
@@ -10729,7 +10784,11 @@ async function sendOrderFromChat() {
 
         const itemsListClean = finalItems.map(i => `${i.qty}x ${i.name}`).join('<br>');
 
-        if (chatState.payMethod === 'pix') {
+        if (chatState.payMethod === 'pix' && await mostrarPix(newOrderRef.key)) {
+            document.getElementById('pay-total-val').innerText = 'R$ ' + chatState.total.toFixed(2).replace('.', ',');
+            document.getElementById('pay-items-list').innerHTML = itemsListClean;
+            changeTab('payment');
+        } else if (chatState.payMethod === 'pix') {
             const pixKey = "98984376365";
             botReply(
                 `🎉 <strong>PEDIDO CONFIRMADO COM SUCESSO!</strong><br><br>` +
