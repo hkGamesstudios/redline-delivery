@@ -2,7 +2,7 @@
 // Pix automático (Mercado Pago). POST ?pedido=ID cria o QR Code; GET ?pedido=ID diz quanto já foi pago.
 // O valor sai do pedido salvo no banco e o "pago" sai do Mercado Pago: nada disso é aceito de quem chama.
 const BANCO = 'https://newredline-e7cdb-default-rtdb.firebaseio.com';
-const MP = 'https://api.mercadopago.com/v1/payments';
+const MP = 'https://api.mercadopago.com/v1/orders';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('Access-Control-Allow-Origin: *'); // o gerenciador abre do computador (file://)
@@ -30,22 +30,38 @@ $auth = ["Authorization: Bearer $token", 'Content-Type: application/json'];
 $pedido = $_GET['pedido'] ?? '';
 if (!is_string($pedido) || !preg_match('/^[\w-]{20}$/', $pedido)) responder(400, ['erro' => 'Pedido inválido.']);
 
+$busca = chamar(MP . '?' . http_build_query([
+    'begin_date' => gmdate('Y-m-d\TH:i:s\Z', time() - 3 * 86400),
+    'end_date' => gmdate('Y-m-d\TH:i:s\Z', time() + 60),
+    'external_reference' => $pedido,
+]), $auth);
+// confere a referência de novo para nunca contar o Pix de outro pedido
+$cobrancas = array_filter($busca['data'] ?? [], fn($c) => ($c['external_reference'] ?? '') === $pedido);
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    $r = chamar(MP . "/search?external_reference=$pedido&status=approved", $auth);
-    responder(200, ['pago' => round(array_sum(array_column($r['results'] ?? [], 'transaction_amount')), 2)]);
+    $pagas = array_filter($cobrancas, fn($c) => $c['status'] === 'processed' && $c['status_detail'] === 'accredited');
+    responder(200, ['pago' => round(array_sum(array_column($pagas, 'total_amount')), 2)]);
 }
 
 $o = chamar(BANCO . "/orders/$pedido.json");
 $total = round((float) ($o['total'] ?? 0), 2);
 if (($o['paymentMethod'] ?? '') !== 'pix' || ($o['status'] ?? '') !== 'pendente' || $total <= 0) responder(409, ['erro' => 'Este pedido não aceita Pix.']);
 
-$p = chamar(MP, [...$auth, 'X-Idempotency-Key: ' . "$pedido-" . round($total * 100)], [
-    'transaction_amount' => $total,
-    'description' => 'Pedido RedLine Delivery',
-    'payment_method_id' => 'pix',
-    'external_reference' => $pedido,
-    'payer' => ['email' => 'pedidos@redlinedelivery.com.br'], // o cadastro do site não pede e-mail
-]);
-$qr = $p['point_of_interaction']['transaction_data'] ?? [];
+// quem reabre a tela recebe o mesmo QR Code, para não pagar duas vezes
+$atual = array_filter($cobrancas, fn($c) => in_array($c['status'], ['action_required', 'processed'], true) && (float) $c['total_amount'] === $total);
+if ($atual) {
+    $p = chamar(MP . '/' . reset($atual)['id'], $auth);
+} else {
+    $valor = number_format($total, 2, '.', '');
+    $p = chamar(MP, [...$auth, 'X-Idempotency-Key: ' . "$pedido-$valor-" . count($cobrancas)], [
+        'type' => 'online',
+        'processing_mode' => 'automatic',
+        'external_reference' => $pedido,
+        'total_amount' => $valor,
+        'payer' => ['email' => 'pedidos@redlinedelivery.com.br'], // o cadastro do site não pede e-mail
+        'transactions' => ['payments' => [['amount' => $valor, 'payment_method' => ['id' => 'pix', 'type' => 'bank_transfer']]]],
+    ]);
+}
+$qr = $p['transactions']['payments'][0]['payment_method'] ?? [];
 if (empty($qr['qr_code'])) responder(502, ['erro' => 'Pix automático indisponível.']);
 responder(200, ['codigo' => $qr['qr_code'], 'imagem' => $qr['qr_code_base64'] ?? '', 'total' => $total]);
