@@ -1,5 +1,5 @@
 <?php
-// Pix automático (Mercado Pago). POST ?pedido=ID cria o QR Code; GET ?pedido=ID diz quanto já foi pago.
+// Pix automático (Mercado Pago). POST ?pedido=ID cria o QR Code; GET ?pedido=ID diz quanto já foi pago e confirma o pedido.
 // O valor sai do pedido salvo no banco e o "pago" sai do Mercado Pago: nada disso é aceito de quem chama.
 const BANCO = 'https://newredline-e7cdb-default-rtdb.firebaseio.com';
 const MP = 'https://api.mercadopago.com/v1/orders';
@@ -40,7 +40,15 @@ $cobrancas = array_filter($busca['data'] ?? [], fn($c) => ($c['external_referenc
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     $pagas = array_filter($cobrancas, fn($c) => $c['status'] === 'processed' && $c['status_detail'] === 'accredited');
-    responder(200, ['pago' => round(array_sum(array_column($pagas, 'total_amount')), 2)]);
+    $pago = round(array_sum(array_column($pagas, 'total_amount')), 2);
+    if ($pago > 0) {
+        $o = chamar(BANCO . "/orders/$pedido.json");
+        // confirma aqui para não depender do gerenciador estar aberto
+        if (($o['paymentMethod'] ?? '') === 'pix' && ($o['status'] ?? '') === 'pendente' && $pago >= round((float) ($o['total'] ?? INF), 2)) {
+            chamar(BANCO . "/orders/$pedido.json", ['X-HTTP-Method-Override: PATCH', 'Content-Type: application/json'], ['status' => 'pago_confirmado', 'pixPago' => $pago]);
+        }
+    }
+    responder(200, ['pago' => $pago]);
 }
 
 $o = chamar(BANCO . "/orders/$pedido.json");
