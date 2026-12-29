@@ -1656,10 +1656,8 @@
     }
 
     .spinner-orange { }
-    @keyframes flashRed { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
     #frete-box { border: 1px solid #ddd; border-radius: 10px; padding: 14px; margin-bottom: 15px; font-size: 14px; color: #333; line-height: 1.4; }
     #frete-box:empty { display: none; }
-    #frete-box.fora { border-color: #c0261c; background: #fff6f5; }
     #frete-box strong { font-size: 15px; }
     #frete-box p { font-size: 13px; color: #555; margin-top: 2px; }
     #frete-box select { width: 100%; padding: 12px; margin-top: 10px; border: 1px solid #bbb; border-radius: 8px; font-size: 16px; background: white; }
@@ -1668,8 +1666,6 @@
     .frete-acoes button:first-child { background: #333; color: white; }
     .frete-acoes button:disabled { opacity: .6; }
     #map-frete { text-align: center; font-size: 15px; font-weight: 700; color: #222; margin-bottom: 10px; min-height: 20px; }
-    #map-frete.fora { color: #c0261c; }
-    .restricted-msg { color: #ff0000; font-weight: 900; animation: flashRed 0.6s infinite; font-size: 12px; text-align: center; margin: 10px 0; display: block; background: #fff0f0; padding: 10px; border-radius: 8px; border: 2px solid #ff0000; }
     .hunter-bear-icon {
         display: inline-block;
         width: 18px;
@@ -2299,7 +2295,7 @@
 
     <div id="step-2" class="onboarding-step">
         <h2>Endereço de entrega</h2>
-        <p style="color: red; font-weight: bold; font-size: 11px; margin-bottom: 0;">Só entregamos na cidade de Pinheiro. Não entregamos em Pacas nem em povoados.</p>
+        <p style="color: #555; font-weight: bold; font-size: 11px; margin-bottom: 0;">Se o seu bairro não estiver na lista, escreva o nome dele. A loja confirma o endereço com você.</p>
         <p>Cidade</p>
         <input type="text" value="Pinheiro" disabled style="background: #f0f0f0; color: #999; cursor: not-allowed; border: 1px solid #ddd;">
         <p>Nome da rua?</p>
@@ -2324,7 +2320,7 @@
 <div id="modal-address" class="modal-overlay">
     <div class="modal-content">
         <h3>Editar Endereço</h3>
-        <p style="color: red; font-weight: bold; font-size: 10px; text-align: center; margin-bottom: 5px;">Só entregamos na cidade de Pinheiro. Não entregamos em Pacas nem em povoados.</p>
+        <p style="color: #555; font-weight: bold; font-size: 10px; text-align: center; margin-bottom: 5px;">Se o seu bairro não estiver na lista, escreva o nome dele. A loja confirma o endereço com você.</p>
         <input type="text" id="edit-rua" placeholder="Rua">
         <input type="text" id="edit-bairro" list="lista-bairros" placeholder="Bairro">
         <datalist id="lista-bairros"></datalist>
@@ -4331,8 +4327,10 @@ let userActiveOrderData = null;
     let userPosMarker = null;
 
     // FRETE POR ZONA: as zonas e os preços vêm de settings/map_zones (gerenciador > Zonas e Taxas).
-    // Fora de todas as zonas não entregamos.
+    // O frete nunca impede o pedido: sem saber o local, usa a zona mais próxima ou o Centro e marca como estimado.
     let zonasEntrega = null;
+    const AVISO_ESTIMADO = '[CONFIRMAR ENDEREÇO COM O CLIENTE: frete estimado] ';
+    const ZONA_PADRAO = { name: 'Centro', value: 6.9 };
     let localPendente = null;
     let localJaPedido = false;
     const CENTRO_MAPA = [-2.5208, -45.0811];
@@ -4348,7 +4346,7 @@ let userActiveOrderData = null;
         if (document.getElementById('cart-screen').classList.contains('active')) renderCart();
     });
 
-    const nomesBairros = () => zonasEntrega.filter(z => z.bairros).map(z => z.name).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const nomesBairros = () => (zonasEntrega || []).filter(z => z.bairros).map(z => z.name).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
     function zonaDoPonto(lat, lng) {
         return zonasEntrega.find(({ coords }) => {
@@ -4359,6 +4357,18 @@ let userActiveOrderData = null;
             }
             return dentro;
         });
+    }
+
+    // zona com a borda mais perto do ponto
+    function zonaMaisPerto(lat, lng) {
+        let perto = null, menor = Infinity;
+        zonasEntrega.forEach(z => z.coords.forEach(([y1, x1], i) => {
+            const [y2, x2] = z.coords[(i + 1) % z.coords.length], dy = y2 - y1, dx = x2 - x1;
+            const t = Math.max(0, Math.min(1, ((lat - y1) * dy + (lng - x1) * dx) / (dy * dy + dx * dx || 1)));
+            const d = Math.hypot(lat - y1 - t * dy, lng - x1 - t * dx);
+            if (d < menor) { menor = d; perto = z; }
+        }));
+        return perto;
     }
 
     function zonaDoBairro(texto, lista = 'bairros') {
@@ -4373,46 +4383,38 @@ let userActiveOrderData = null;
     // "locais" são lugares que o cliente escreve na rua ou na referência, com outro nome no bairro (Cidade Jardins vem como Enseada)
     const zonaDoCadastro = (c) => zonaDoBairro(`${c.bairro} ${c.rua} ${c.ref}`, 'locais') || zonaDoBairro(c.bairro);
 
-    // situacao: ok, fora (não entregamos), bairro (falta saber onde é) ou carregando
+    // sempre devolve uma zona; estimado = local fora da área ou bairro que não reconhecemos
     function freteDe(c) {
-        if (!zonasEntrega) return { situacao: 'carregando' };
-        if (localValido(c?.lat, c?.lng)) {
+        if (!c) return {};
+        if (!zonasEntrega?.length) return { zona: ZONA_PADRAO, estimado: true };
+        const cadastrada = zonaDoCadastro(c) || zonaDoBairro(c.rua);
+        if (localValido(c.lat, c.lng)) {
             const zona = zonaDoPonto(c.lat, c.lng);
-            if (!zona) return { situacao: 'fora', gps: true };
             // bairros vizinhos se misturam: com o mesmo preço, vale o nome que o cliente cadastrou
-            const cadastrada = zonaDoCadastro(c);
-            return { situacao: 'ok', zona: cadastrada?.value === zona.value ? cadastrada : zona, gps: true };
+            if (zona) return { zona: cadastrada?.value === zona.value ? cadastrada : zona, gps: true };
+            return cadastrada ? { zona: cadastrada } : { zona: zonaMaisPerto(c.lat, c.lng), estimado: true };
         }
-        const bairro = textoLimpo(c?.bairro);
-        if (SEM_ENTREGA.some(b => bairro.includes(b))) return { situacao: 'fora' };
-        const zona = c && (zonaDoCadastro(c) || zonaDoBairro(c.rua));
-        return zona ? { situacao: 'ok', zona } : { situacao: 'bairro' };
+        const bairro = textoLimpo(c.bairro);
+        return {
+            zona: cadastrada || zonasEntrega.find(z => z.name === ZONA_PADRAO.name) || ZONA_PADRAO,
+            estimado: !cadastrada || SEM_ENTREGA.some(b => bairro.includes(b))
+        };
     }
 
     function mostrarFrete(entrega, frete) {
         const box = document.getElementById('frete-box');
-        box.className = frete.situacao === 'fora' ? 'fora' : '';
         if (!entrega || !userProfile) { box.innerHTML = ''; return; }
         const gps = '<button onclick="detectarLocal()"><i class="fa-solid fa-location-crosshairs"></i> Usar minha localização</button>';
         const mapa = '<button onclick="openMapModal()">Marcar no mapa</button>';
         if (localPendente) {
-            box.innerHTML = `<strong>Onde vamos entregar?</strong><p>Você está em um lugar diferente do endereço cadastrado.</p>
-                <div class="frete-acoes"><button onclick="escolherLocal(true)">Onde estou agora<br>${localPendente.zona ? `${localPendente.zona.name}, ${reais(localPendente.zona.value)}` : 'fora da área'}</button>
+            box.innerHTML = `<strong>Onde vamos entregar?</strong><p>Se não escolher, entregamos no seu endereço cadastrado.</p>
+                <div class="frete-acoes"><button onclick="escolherLocal(true)">Onde estou agora<br>${localPendente.zona.name}, ${reais(localPendente.zona.value)}</button>
                 <button onclick="escolherLocal(false)">No meu endereço<br>${frete.zona.name}, ${reais(frete.zona.value)}</button></div>`;
-        } else if (frete.situacao === 'ok') {
-            box.innerHTML = `<strong>Entrega em ${frete.zona.name}: ${reais(frete.zona.value)}</strong>
-                <p>${frete.gps ? 'Calculado pelo local marcado no mapa.' : 'Calculado pelo bairro do seu endereço.'}</p>
-                <div class="frete-acoes">${gps}${mapa}</div>`;
-        } else if (frete.situacao === 'fora') {
-            box.innerHTML = `<strong>Não entregamos nesse endereço</strong>
-                <p>Só entregamos dentro da cidade de Pinheiro. Se o local estiver errado, marque de novo. Ou escolha Retirada e busque na loja.</p>
-                <div class="frete-acoes">${mapa}<button onclick="openAddressModal()">Mudar endereço</button></div>`;
-        } else if (frete.situacao === 'bairro') {
-            box.innerHTML = `<strong>Qual é o seu bairro?</strong><p>Precisamos dele para calcular o frete.</p>
-                <select aria-label="Bairro da entrega" onchange="escolherBairro(this.value)"><option value="">Escolha o bairro</option>${nomesBairros().map(n => `<option>${n}</option>`).join('')}</select>
-                <div class="frete-acoes">${gps}${mapa}</div>`;
         } else {
-            box.innerHTML = 'Calculando o frete…';
+            box.innerHTML = `<strong>Entrega em ${frete.zona.name}: ${reais(frete.zona.value)}</strong>
+                <p>${frete.estimado ? 'Não é o seu bairro? Escolha abaixo. Você já pode finalizar o pedido, e a loja confirma o endereço.' : frete.gps ? 'Calculado pelo local marcado no mapa.' : 'Calculado pelo bairro do seu endereço.'}</p>
+                ${frete.estimado ? `<select aria-label="Bairro da entrega" onchange="escolherBairro(this.value)"><option value="">Escolher outro bairro</option>${nomesBairros().map(n => `<option>${n}</option>`).join('')}</select>` : ''}
+                <div class="frete-acoes">${gps}${mapa}</div>`;
         }
     }
 
@@ -4445,11 +4447,13 @@ let userActiveOrderData = null;
         if (!auto) document.querySelectorAll('.frete-acoes button').forEach(b => b.disabled = true);
         navigator.geolocation.getCurrentPosition(({ coords }) => {
             renderCart();
-            if (!zonasEntrega) return;
+            if (!zonasEntrega?.length) return;
             if (coords.accuracy > 200) return falhou('Sua localização veio imprecisa. Ajuste no mapa.');
-            const zona = zonaDoPonto(coords.latitude, coords.longitude);
+            const dentro = zonaDoPonto(coords.latitude, coords.longitude);
+            if (auto && !dentro) return;
+            const zona = dentro || zonaMaisPerto(coords.latitude, coords.longitude);
             const cadastro = freteDe({ ...userProfile, lat: null });
-            if (cadastro.zona && cadastro.zona.value !== zona?.value) {
+            if (!cadastro.estimado && cadastro.zona.value !== zona.value) {
                 localPendente = { lat: coords.latitude, lng: coords.longitude, zona };
             } else {
                 salvarLocal(coords.latitude, coords.longitude);
@@ -4461,10 +4465,8 @@ let userActiveOrderData = null;
     function atualizarFreteNoMapa() {
         const el = document.getElementById('map-frete');
         const { lat, lng } = map.getCenter();
-        const mexeu = zonasEntrega && localValido(lat, lng);
-        const zona = mexeu && zonaDoPonto(lat, lng);
-        el.className = mexeu && !zona ? 'fora' : '';
-        el.innerText = !mexeu ? '' : zona ? `${zona.name}: frete ${reais(zona.value)}` : 'Não entregamos nesse local';
+        const zona = zonasEntrega?.length && localValido(lat, lng) && (zonaDoPonto(lat, lng) || zonaMaisPerto(lat, lng));
+        el.innerText = zona ? `${zona.name}: frete ${reais(zona.value)}` : '';
     }
 
     window.openMapModal = function(fromCheckout = false) {
@@ -7538,7 +7540,7 @@ function renderFakeReviews() {
         const deliveryType = document.querySelector('input[name="delivery-type"]:checked')?.value || 'delivery';
         
         const isEntrega = deliveryType === 'delivery' || deliveryType === 'no_contact';
-        const frete = isEntrega && !isRecharge ? freteDe(userProfile) : { situacao: 'ok' };
+        const frete = isEntrega && !isRecharge ? freteDe(userProfile) : {};
         let deliveryFee = frete.zona?.value ?? 0;
         mostrarFrete(isEntrega && !isRecharge && cart.length > 0, frete);
         if (isEntrega && !isRecharge && cart.length > 0 && userProfile && !localValido(userProfile.lat, userProfile.lng) && !localJaPedido && document.getElementById('cart-screen').classList.contains('active')) {
@@ -7553,28 +7555,8 @@ function renderFakeReviews() {
         }
 
         const finishBtn = document.getElementById('finish-order');
-        const existingRestrictedMsg = document.getElementById('restricted-area-alert');
-        if (existingRestrictedMsg) existingRestrictedMsg.remove();
-        const existingRestrictedMsgBtn = document.getElementById('restricted-area-alert-btn');
-        if (existingRestrictedMsgBtn) existingRestrictedMsgBtn.remove();
-
-        if (isEntrega && userProfile && cart.length > 0 && (frete.situacao !== 'ok' || localPendente)) {
-            const msgDiv = document.createElement('div');
-            msgDiv.id = 'restricted-area-alert';
-            msgDiv.className = 'restricted-msg';
-            msgDiv.innerText = localPendente ? "ESCOLHA ONDE VAMOS ENTREGAR" : { fora: "NÃO ENTREGAMOS NESTA REGIÃO", bairro: "ESCOLHA SEU BAIRRO PARA CALCULAR O FRETE", carregando: "CALCULANDO O FRETE..." }[frete.situacao];
-            container.appendChild(msgDiv);
-
-            const msgDivBtn = msgDiv.cloneNode(true);
-            msgDivBtn.id = 'restricted-area-alert-btn';
-            finishBtn.parentNode.insertBefore(msgDivBtn, finishBtn);
-
-            finishBtn.classList.add('btn-disabled');
-            finishBtn.disabled = true;
-        } else {
-            finishBtn.disabled = false;
-            finishBtn.classList.remove('btn-disabled');
-        }
+        finishBtn.disabled = false;
+        finishBtn.classList.remove('btn-disabled');
 
         // Código removido (AMORDEPESSOA100%OFF)
 
@@ -7628,7 +7610,7 @@ function renderFakeReviews() {
         }
 
         if (isEntrega && !frete.zona) {
-            deliveryValEl.innerText = frete.situacao === 'fora' ? "Não entregamos" : "A calcular";
+            deliveryValEl.innerText = "A calcular";
             deliveryValEl.style.color = "inherit";
             deliveryValEl.style.fontWeight = "normal";
         } else if (deliveryFee === 0 && (subtotal > 0 || hasFreeStreakInCart) && (deliveryType === 'delivery' || deliveryType === 'no_contact')) {
@@ -9028,7 +9010,6 @@ document.getElementById('btn-add-to-active').onclick = function() {
         updateLocationUI();
         if(document.getElementById('cart-screen').classList.contains('active')) renderCart();
         document.getElementById('modal-address').style.display = 'none';
-        if (freteDe(userProfile).situacao === 'fora') showToast('Não entregamos nesse endereço.');
     };
 
     backBtn.onclick = () => {
@@ -9340,13 +9321,7 @@ document.getElementById('btn-add-to-active').onclick = function() {
         const deliveryType = document.querySelector('input[name="delivery-type"]:checked')?.value || 'delivery';
         const hasFreeStreakFee = cart.some(i => i.isFreeStreakSnack);
         const isEntrega = deliveryType !== 'pickup' && !cart.some(i => i.isWalletTopup);
-        const frete = isEntrega ? freteDe(userProfile) : { situacao: 'ok' };
-        if (frete.situacao !== 'ok') {
-            loader.style.display = 'none';
-            showToast({ fora: 'Não entregamos nesse endereço.', bairro: 'Escolha seu bairro para calcular o frete.', carregando: 'Calculando o frete, tente de novo.' }[frete.situacao]);
-            return;
-        }
-
+        const frete = isEntrega ? freteDe(userProfile) : {};
         let deliveryFee = (subtotal === 0 && !hasFreeStreakFee) ? 0 : (frete.zona?.value ?? 0);
 
         if(selectedClubCoupon && selectedClubCoupon.type === 'freeShipping' && deliveryType !== 'pickup' && subtotal >= 25) {
@@ -9388,7 +9363,7 @@ document.getElementById('btn-add-to-active').onclick = function() {
             cliente: userProfile,
             items: cart.filter(i => !i.isLocked),
             extras: extras,
-            observacao: (isSchedule ? `[AGENDADO PARA ${schedTime}] ` : "") + obsFinal,
+            observacao: (isSchedule ? `[AGENDADO PARA ${schedTime}] ` : "") + (frete.estimado ? AVISO_ESTIMADO : '') + obsFinal,
             sticker: selectedSticker,
             coupon: appliedCoupon,
             total: currentFinalTotal,
@@ -10260,7 +10235,7 @@ function normalizeSearch(str) {
 
 // o alfinete do cadastro só vale se o endereço do chat ainda for o do cadastro
 function freteDoChat() {
-    if (chatState.deliveryType === 'pickup') return { situacao: 'ok' };
+    if (chatState.deliveryType === 'pickup') return {};
     const mesmo = userProfile && textoLimpo(userProfile.bairro) === textoLimpo(chatState.bairro) && textoLimpo(userProfile.rua) === textoLimpo(chatState.rua);
     return freteDe({ bairro: chatState.bairro, rua: chatState.rua, ref: chatState.ref, lat: mesmo ? userProfile.lat : null, lng: mesmo ? userProfile.lng : null });
 }
@@ -10469,7 +10444,7 @@ Nome: ${chatState.name || 'Desconhecido'}
 Telefone: ${chatState.phone || 'Desconhecido'}
 Endereço: ${chatState.rua || ''} ${chatState.numero || ''} ${chatState.bairro || ''}
 Logística: ${chatState.deliveryType}
-Frete: ${{ ok: chatState.deliveryType === 'pickup' ? 'sem frete (retirada)' : reais(chatState.deliveryFee), fora: 'NÃO ENTREGAMOS nesse endereço, avise o cliente e ofereça retirada', bairro: 'falta o bairro, pergunte', carregando: 'calculando' }[freteDoChat().situacao]} (nunca invente outro valor)
+Frete: ${chatState.deliveryType === 'pickup' ? 'sem frete (retirada)' : reais(chatState.deliveryFee)} (nunca invente outro valor)
 Pagamento: ${chatState.payMethod} (Troco: ${chatState.troco || 'Não informado'})
 Observações: ${chatState.obs || 'Nenhuma'}
 
@@ -10761,11 +10736,7 @@ async function sendOrderFromChat() {
     }
 
     const frete = freteDoChat();
-    if (frete.situacao === 'fora') {
-        botReply(`Não entregamos nesse endereço. Só entregamos dentro da cidade de Pinheiro. Se quiser, você pode buscar na loja:`, [{ text: 'Buscar na loja', value: 'Vou retirar na loja' }], 300);
-        return;
-    }
-    if (frete.situacao !== 'ok') {
+    if (frete.estimado && !(chatState.bairro || '').trim()) {
         botReply(`Qual é o seu <strong>bairro</strong>? Preciso dele para calcular o frete.`, [], 300);
         return;
     }
@@ -10802,7 +10773,7 @@ async function sendOrderFromChat() {
         cliente: clientObj,
         items: finalItems,
         extras: [],
-        observacao: `[PEDIDO VIA IA WHATSAPP] ${chatState.obs || ''}`.trim(),
+        observacao: `[PEDIDO VIA IA WHATSAPP] ${frete.estimado ? AVISO_ESTIMADO : ''}${chatState.obs || ''}`.trim(),
         sticker: null,
         coupon: null,
         total: chatState.total,
