@@ -45,7 +45,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         $o = chamar(BANCO . "/orders/$pedido.json");
         // confirma aqui para não depender do gerenciador estar aberto
         if (($o['paymentMethod'] ?? '') === 'pix' && ($o['status'] ?? '') === 'pendente' && $pago >= round((float) ($o['total'] ?? INF), 2)) {
-            chamar(BANCO . "/orders/$pedido.json", ['X-HTTP-Method-Override: PATCH', 'Content-Type: application/json'], ['status' => 'pago_confirmado', 'pixPago' => $pago]);
+            $patch = ['X-HTTP-Method-Override: PATCH', 'Content-Type: application/json'];
+            // o banco só deixa marcar como pago depois desta prova, que só este servidor sabe gravar
+            chamar(BANCO . "/pix_confirmados/$pedido.json", $patch, ['chave' => trim((string) @file_get_contents(dirname(__DIR__) . '/redline-pix-chave.txt')), 'valor' => $pago]);
+            chamar(BANCO . "/orders/$pedido.json", $patch, ['status' => 'pago_confirmado', 'pixPago' => $pago]);
         }
     }
     responder(200, ['pago' => $pago]);

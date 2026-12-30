@@ -4080,7 +4080,7 @@
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-    import { getDatabase, ref, onValue, set, push, remove, get, query, limitToLast, orderByChild, equalTo, update } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+    import { getDatabase, ref, onValue, set, push, remove, get, query, limitToLast, orderByChild, equalTo, update, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
 
     const firebaseConfig = {
         apiKey: "AIzaSyCYfG0soItKe0_lKbNxHMxEmRjnabqx0WE",
@@ -4096,6 +4096,9 @@
     const db = getDatabase(app);
     // só os pedidos de um telefone: a lista completa não pode ser lida pelo site
     const pedidosDe = (contato) => query(ref(db, 'orders'), orderByChild('cliente/contato'), equalTo(contato || '-'));
+    // saldo, prêmios e selo de especial ficam como estão no banco: a cópia deste aparelho pode ser velha
+    const salvarCliente = ({ walletBalance, dailyReward, streakClaims, clubSubscriptions, isSpecial, sentMarketing, ultimoVale, ...dados }) =>
+        update(ref(db, 'users/' + dados.contato.replace(/\D/g, '')), { lat: null, lng: null, mapLink: null, ...JSON.parse(JSON.stringify(dados)) });
     // o banco guarda o telefone formatado e o link de rastreio traz só os números
     const formatosDoTelefone = (n) => {
         const pais = n.slice(0, 2), ddd = n.slice(2, 4), resto = n.slice(4);
@@ -4704,12 +4707,13 @@ window.redeemGiftCard = async function() {
             const currentBalSnap = await get(userBalRef);
             const currentBal = currentBalSnap.val() || 0;
 
-            // Adiciona saldo e marca código como usado
-            await set(userBalRef, currentBal + amount);
-            await update(giftRef, { 
-                used: true, 
-                usedBy: userProfile.nome, 
-                usedAt: Date.now() 
+            // tudo na mesma gravação: o banco só aceita o saldo se o vale for marcado como usado junto
+            await update(ref(db), {
+                [`users/${uKey}/walletBalance`]: currentBal + amount,
+                [`users/${uKey}/ultimoVale`]: code,
+                [`settings/gift_cards/${code}/used`]: true,
+                [`settings/gift_cards/${code}/usedBy`]: userProfile.nome,
+                [`settings/gift_cards/${code}/usedAt`]: Date.now()
             });
 
             showToast(`Sucesso! R$ ${amount.toFixed(2).replace('.',',')} adicionados à sua carteira.`);
@@ -4850,6 +4854,7 @@ function init() {
             const balSnap = await get(ref(db, `users/${uKey}/walletBalance`));
             const currentBal = balSnap.val() || 0;
             updates[`users/${uKey}/walletBalance`] = currentBal + moneyReward;
+            updates[`users/${uKey}/dailyReward/premioEm`] = serverTimestamp(); // o banco só paga um prêmio por dia
         }
 
         update(ref(db), updates).then(() => {
@@ -8907,8 +8912,7 @@ document.getElementById('btn-add-to-active').onclick = function() {
             localStorage.setItem('userProfile', JSON.stringify(profile));
             userProfile = profile;
             
-            const userKey = profile.contato.replace(/\D/g, '');
-            set(ref(db, 'users/' + userKey), profile);
+            salvarCliente(profile);
 
             document.getElementById('onboarding').style.display = 'none';
             updateUserProfileUI();
@@ -8969,10 +8973,7 @@ document.getElementById('btn-add-to-active').onclick = function() {
         // Busca dados existentes no banco para este novo número (Carteira, XP, etc)
         get(ref(db, 'users/' + userKey)).then((snap) => {
             const existingData = snap.val() || {};
-            // Mescla nome e contato novos com dados de saldo/xp que já podem existir no número
-            const updatedUser = { ...existingData, ...userProfile };
-            
-            set(ref(db, 'users/' + userKey), updatedUser).then(() => {
+            salvarCliente({ ...existingData, ...userProfile }).then(() => {
                 // Força a reinicialização de todos os componentes que dependem do número de telefone
                 updateUserProfileUI();
                 updateLoyaltyUI();
@@ -9017,8 +9018,7 @@ document.getElementById('btn-add-to-active').onclick = function() {
         localStorage.setItem('userProfile', JSON.stringify(userProfile));
         
         // Atualiza a base global do usuário
-        const userKey = userProfile.contato.replace(/\D/g, '');
-        set(ref(db, 'users/' + userKey), userProfile);
+        salvarCliente(userProfile);
 
         localPendente = null;
         updateLocationUI();
