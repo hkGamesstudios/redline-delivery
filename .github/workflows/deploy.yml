@@ -18,7 +18,7 @@ jobs:
           for i in 1 2 3 4 5 6; do
             curl -sS --max-time 60 https://redlinedelivery.com.br/atualizar.php || true
             curl -sS --max-time 60 "https://redlinedelivery.com.br/index.html?v=$GITHUB_RUN_ID-$i" -o no-ar.html || true
-            sed -i -E 's/sb_secret_[A-Za-z0-9_-]+/__CHAVE_SUPABASE__/g' no-ar.html
+            sed -i -E 's/eyJ[A-Za-z0-9._-]+/__CHAVE_SUPABASE__/g' no-ar.html
             cmp -s index.html no-ar.html && echo "No ar." && exit 0
             sleep 10
           done

@@ -4080,7 +4080,7 @@
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-    import { getDatabase, ref, onValue, set, push, remove, get, query, limitToLast, update } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+    import { getDatabase, ref, onValue, set, push, remove, get, query, limitToLast, orderByChild, equalTo, update } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
 
     const firebaseConfig = {
         apiKey: "AIzaSyCYfG0soItKe0_lKbNxHMxEmRjnabqx0WE",
@@ -4094,6 +4094,13 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
+    // só os pedidos de um telefone: a lista completa não pode ser lida pelo site
+    const pedidosDe = (contato) => query(ref(db, 'orders'), orderByChild('cliente/contato'), equalTo(contato || '-'));
+    // o banco guarda o telefone formatado e o link de rastreio traz só os números
+    const formatosDoTelefone = (n) => {
+        const pais = n.slice(0, 2), ddd = n.slice(2, 4), resto = n.slice(4);
+        return [`+${pais} (${ddd}) ${resto.slice(0, 5)}-${resto.slice(5)}`, `+${pais} ${ddd} ${resto.slice(0, -4)}-${resto.slice(-4)}`, `+${n}`, n];
+    };
 
     
 
@@ -4556,9 +4563,8 @@ let userActiveOrderData = null;
             activeOrderKeyToEdit = null; 
         } else if (userActiveOrderData) {
             // Caso não tenha a key direta mas tenha o objeto do pedido ativo carregado
-            const ordersRef = ref(db, 'orders');
-            get(ordersRef).then((snap) => {
-                const data = snap.val();
+            get(pedidosDe(userProfile.contato)).then((snap) => {
+                const data = snap.val() || {};
                 const key = Object.keys(data).find(k => data[k].cliente.contato === userProfile.contato && ['pendente', 'pago_confirmado', 'preparando', 'caminho', 'sua_rota'].includes(data[k].status));
                 if (key) {
                     update(ref(db, `orders/${key}/cliente`), {
@@ -4897,6 +4903,7 @@ function init() {
     
     let lastKnownStatus = null;
     let hasCheckedInitialOrder = false;
+    let pararPedidos = null, contatoOuvido = null;
 
     const perfMetrics = {
         start: performance.now(),
@@ -5060,10 +5067,11 @@ function init() {
     };
 
     const startBackgroundListeners = () => {
-        const ordersRef = ref(db, 'orders');
-        const ordersQuery = query(ordersRef, limitToLast(20));
+        if (!userProfile || userProfile.contato === contatoOuvido) return;
+        if (pararPedidos) pararPedidos();
+        contatoOuvido = userProfile.contato;
 
-        onValue(ordersQuery, (snapshot) => {
+        pararPedidos = onValue(pedidosDe(contatoOuvido), (snapshot) => {
             const data = snapshot.val();
             const banner = document.getElementById('active-order-banner');
             if(!banner || !userProfile) return;
@@ -5116,6 +5124,8 @@ function init() {
             hasCheckedInitialOrder = true;
         });
     };
+
+    window.ouvirMeusPedidos = startBackgroundListeners;
 
     window.trackRealTime = function() {
         if(!userProfile) return;
@@ -5363,7 +5373,7 @@ function init() {
                     const data = snapshot.val();
                     if(!data) return;
 
-                    get(ref(db, 'orders')).then((snapOrders) => {
+                    get(pedidosDe(userProfile?.contato)).then((snapOrders) => {
                         const allO = snapOrders.val() || {};
                         const currentSpent = Object.values(allO)
                             .filter(o => o.cliente && o.cliente.contato === userProfile.contato && (o.status === 'pago' || o.status === 'finalizado'))
@@ -5642,6 +5652,7 @@ function updateUserProfileUI() {
         return;
     }
     saveCart();
+    window.ouvirMeusPedidos?.();
 
     const userKeyForWallet = userProfile.contato.replace(/\D/g, '');
     
@@ -5736,7 +5747,7 @@ window.openStreakModal = async function() {
     try {
         const uKey = userProfile.contato.replace(/\D/g, '');
         const [ordersSnap, claimsSnap] = await Promise.all([
-            get(ref(db, 'orders')),
+            get(pedidosDe(userProfile?.contato)),
             get(ref(db, `users/${uKey}/streakClaims`))
         ]);
         cachedStreakInfo = computeUserStreak(ordersSnap.val() || {});
@@ -5919,7 +5930,7 @@ function updateLoyaltyUI() {
     const container = document.getElementById('loyalty-section');
     if(!container) return;
 
-    get(ref(db, 'orders')).then((snap) => {
+    get(pedidosDe(userProfile?.contato)).then((snap) => {
         const data = snap.val() || {};
         updateHomeCustomerCard(data);
         const totalSpent = Object.values(data)
@@ -6036,8 +6047,7 @@ function renderOrderHistory() {
     
     // Otimização: Adia a renderização do histórico para não travar o carregamento principal
     setTimeout(() => {
-        const q = query(ref(db, 'orders'), limitToLast(15));
-        get(q).then((snap) => {
+        get(pedidosDe(userProfile.contato)).then((snap) => {
             const data = snap.val();
             container.innerHTML = "";
             if(!data) {
@@ -7806,7 +7816,7 @@ window.applyCoupon = async function() {
         return;
     }
 
-    const ordersSnap = await get(ref(db, 'orders'));
+    const ordersSnap = await get(pedidosDe(userProfile?.contato));
     const allOrders = ordersSnap.val();
     let alreadyUsed = false;
 
@@ -8219,7 +8229,7 @@ document.getElementById('confirm-sticker').onclick = () => {
         if (rankingList) rankingList.innerHTML = `<div style="text-align:center; padding:15px; color:#888; font-size:12px;"><i class="fa-solid fa-spinner fa-spin"></i> Carregando sua retrospectiva...</div>`;
 
         try {
-            const ordersSnap = await get(ref(db, 'orders'));
+            const ordersSnap = await get(pedidosDe(userProfile?.contato));
             const allOrders = ordersSnap.val() || {};
 
             let user2026Orders = [];
@@ -8301,9 +8311,13 @@ document.getElementById('confirm-sticker').onclick = () => {
         dataContainer.style.display = 'none';
         mapContainer.style.display = 'none';
 
-        const ordersRef = ref(db, 'orders');
-        onValue(ordersRef, (snapshot) => {
-            const trackingSnapshotData = snapshot.val();
+        const meu = userProfile && userProfile.contato && userProfile.contato.replace(/\D/g, '') === phone ? [userProfile.contato] : [];
+        const contatos = [...new Set([...meu, ...formatosDoTelefone(phone)])];
+        const porFormato = {};
+        contatos.forEach(contato => onValue(pedidosDe(contato), (snapshot) => {
+            porFormato[contato] = snapshot.val();
+            if (Object.keys(porFormato).length < contatos.length) return;
+            const trackingSnapshotData = Object.assign({}, ...Object.values(porFormato));
             if (!trackingSnapshotData) { renderTrackingError(); return; }
 
             const activeOrderEntryResult = Object.entries(trackingSnapshotData).find(([k, o]) => o.cliente && o.cliente.contato.replace(/\D/g, '') === phone && (['pendente', 'pago_confirmado', 'preparando', 'caminho', 'sua_rota'].includes(o.status)));
@@ -8519,7 +8533,7 @@ document.getElementById('confirm-sticker').onclick = () => {
                     <button class="btn-back" onclick="window.location.hash=''; changeTab('home')" style="margin-top: 15px; width: 100%; border: 1px solid #ddd; background: white;">Voltar ao Início</button>
                 </div>
             `;
-        });
+        }));
     };
 
     let trackingMap = null;
@@ -9691,7 +9705,7 @@ window.changeTab = function(tab) {
     window.renderHelpOrders = () => {
         const container = document.getElementById('help-orders-list');
         container.innerHTML = "";
-        get(ref(db, 'orders')).then(snap => {
+        get(pedidosDe(userProfile?.contato)).then(snap => {
             const orders = snap.val();
             if(!orders) return;
             const myOrders = Object.entries(orders)
@@ -9778,10 +9792,9 @@ let selectedDeliveryFeedback = "";
 function checkPendingReview() {
     if (!userProfile || !userProfile.contato) return;
     
-    const ordersRef = ref(db, 'orders');
     const reviewedOrders = JSON.parse(localStorage.getItem('reviewedOrders') || '[]');
 
-    get(ordersRef).then(snap => {
+    get(pedidosDe(userProfile.contato)).then(snap => {
         const orders = snap.val();
         if (!orders) return;
 

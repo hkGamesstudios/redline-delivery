@@ -25,10 +25,11 @@ if (strlen($novo) < 100000 || !str_ends_with(rtrim($novo), '</html>')) sair(422,
 
 $destino = __DIR__ . '/index.html';
 $atual = (string) @file_get_contents($destino);
-// a chave do Supabase não pode ir para o GitHub: reaproveita a que já está na página publicada
+// chave pública (anon) do Supabase; fica num arquivo fora do site para trocar sem mexer no código
 if (str_contains($novo, '__CHAVE_SUPABASE__')) {
-    if (!preg_match('~sb_secret_[\w-]+~', $atual, $chave)) sair(500, 'Chave não encontrada na página atual; site mantido.');
-    $novo = str_replace('__CHAVE_SUPABASE__', $chave[0], $novo);
+    $chave = trim((string) @file_get_contents(dirname(__DIR__) . '/supabase-chave-publica.txt'));
+    if (!str_starts_with($chave, 'eyJ')) sair(500, 'Chave pública não encontrada; site mantido.');
+    $novo = str_replace('__CHAVE_SUPABASE__', $chave, $novo);
 }
 if ($novo === $atual) sair(200, 'Já estava atualizado.');
 $tmp = "$destino.novo";
